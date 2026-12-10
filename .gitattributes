@@ -1,0 +1,17 @@
+* text=auto
+
+# Unity YAML assets: keep as text, LF
+*.unity      text eol=lf
+*.prefab     text eol=lf
+*.asset      text eol=lf
+*.mat        text eol=lf
+*.meta       text eol=lf
+*.anim       text eol=lf
+*.controller text eol=lf
+
+# Binaries
+*.png binary
+*.jpg binary
+*.fbx binary
+*.ttf binary
+*.dll binary
