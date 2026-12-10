@@ -30,7 +30,7 @@ public class PrimitiveComponent : SchematicBlock
 
         block.Properties = new Dictionary<string, object>
         {
-            { "PrimitiveType", (PrimitiveType)Enum.Parse(typeof(PrimitiveType), tag) },
+            { "PrimitiveType", (PrimitiveToyType)Enum.Parse(typeof(PrimitiveToyType), tag) },
             { "Color", ColorString },
             { "PrimitiveFlags", primitiveFlags },
         };
@@ -40,7 +40,7 @@ public class PrimitiveComponent : SchematicBlock
 
     public override void Decompile(ref GameObject gameObject, SchematicBlockData block, Transform parent)
     {
-        PrimitiveType primitiveType = (PrimitiveType)Convert.ToInt32(block.Properties["PrimitiveType"]);
+        PrimitiveToyType primitiveType = (PrimitiveToyType)Convert.ToInt32(block.Properties["PrimitiveType"]);
         PrimitiveComponent primitiveComponent = Create<PrimitiveComponent>($"Assets/Resources/Blocks/Primitives/{primitiveType}.prefab");
         gameObject = primitiveComponent.gameObject;
 

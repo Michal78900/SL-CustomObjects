@@ -23,24 +23,39 @@ public class RightClickMenuExtended
 
 	#region Primitives
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Cube", false, -1)]
-	private static void CreateCube(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Cube);
+	private static void CreateCube(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Cube);
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Sphere", false, -1)]
-	private static void CreateSphere(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Sphere);
+	private static void CreateSphere(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Sphere);
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Capsule", false, -1)]
-	private static void CreateCapsule(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Capsule);
+	private static void CreateCapsule(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Capsule);
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Cylinder", false, -1)]
-	private static void CreateCylinder(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Cylinder);
+	private static void CreateCylinder(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Cylinder);
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Plane", false, -1)]
-	private static void CreatePlane(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Plane);
+	private static void CreatePlane(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Plane);
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Quad", false, -1)]
-	private static void CreateQuad(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveType.Quad);
+	private static void CreateQuad(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Quad);
 
-	private static void CreatePrimitive(MenuCommand menuCommand, PrimitiveType primitiveType) => CreateBlock(menuCommand, $"Assets/Resources/Blocks/Primitives/{primitiveType}.prefab");
+	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Cone", false, -1)]
+	private static void CreateCone(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Cone);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Triangle", false, -1)]
+	private static void CreateTriangle(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Triangle);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Triangle Solid", false, -1)]
+	private static void CreateTriangleSolid(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.TriangleSolid);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Triangle 90°", false, -1)]
+	private static void CreateTriangle90(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Triangle90);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Primitives/Triangle 90° Solid", false, -1)]
+	private static void CreateTriangle90Solid(MenuCommand menuCommand) => CreatePrimitive(menuCommand, PrimitiveToyType.Triangle90Solid);
+
+	private static void CreatePrimitive(MenuCommand menuCommand, PrimitiveToyType primitiveType) => CreateBlock(menuCommand, $"Assets/Resources/Blocks/Primitives/{primitiveType}.prefab");
 	#endregion
 
 	#region Lights
