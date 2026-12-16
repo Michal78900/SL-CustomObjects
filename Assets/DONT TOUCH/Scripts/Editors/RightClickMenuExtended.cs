@@ -80,8 +80,8 @@ public class RightClickMenuExtended
 	[MenuItem("GameObject/🛠️ MER Blocks/Workstation", false, -1)]
 	private static void CreateWorkstation(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Workstation.prefab");
 
-	// [MenuItem("GameObject/🛠️ MER Blocks/Teleport", false, -1)]
-	// private static void CreateTeleport(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Teleporter.prefab");
+	[MenuItem("GameObject/🛠️ MER Blocks/Teleport", false, -1)]
+	private static void CreateTeleport(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Teleporter.prefab");
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Text", false, -1)]
 	private static void CreateText(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Text.prefab");
