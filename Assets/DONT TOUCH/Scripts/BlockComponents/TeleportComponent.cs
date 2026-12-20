@@ -16,7 +16,7 @@ public class TeleportComponent : SchematicBlock
     public TargetTeleport[] TargetTeleporters = Array.Empty<TargetTeleport>();
 
     [Min(0f)]
-    public float Cooldown = 10f;
+    public float Cooldown = 5f;
 
     public override void Compile(SchematicBlockData block)
     {
@@ -39,7 +39,7 @@ public class TeleportComponent : SchematicBlock
         gameObject = teleport.gameObject;
 
         teleport.Id = block.Properties != null && block.Properties.TryGetValue("Id", out object id) ? Convert.ToString(id) : null;
-        teleport.Cooldown = block.Properties != null && block.Properties.TryGetValue("Cooldown", out object cooldown) ? Convert.ToSingle(cooldown) : 10f;
+        teleport.Cooldown = block.Properties != null && block.Properties.TryGetValue("Cooldown", out object cooldown) ? Convert.ToSingle(cooldown) : 5f;
 
         // Teleport references are linked by Decompiler once every block exists.
         teleport.TargetTeleporters = block.Properties != null && block.Properties.TryGetValue("Targets", out object targets) && targets is IEnumerable<object> targetList
