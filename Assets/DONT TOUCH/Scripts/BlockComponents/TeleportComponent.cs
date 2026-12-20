@@ -38,11 +38,11 @@ public class TeleportComponent : SchematicBlock
         TeleportComponent teleport = Instantiate(AssetDatabase.LoadAssetAtPath<TeleportComponent>("Assets/Resources/Blocks/Teleporter.prefab"));
         gameObject = teleport.gameObject;
 
-        teleport.Id = block.Properties != null && block.Properties.TryGetValue("Id", out object id) ? Convert.ToString(id) : null;
-        teleport.Cooldown = block.Properties != null && block.Properties.TryGetValue("Cooldown", out object cooldown) ? Convert.ToSingle(cooldown) : 5f;
+        teleport.Id = block.Properties.TryGetValue("Id", out object id) ? Convert.ToString(id) : null;
+        teleport.Cooldown = block.Properties.TryGetValue("Cooldown", out object cooldown) ? Convert.ToSingle(cooldown) : 5f;
 
         // Teleport references are linked by Decompiler once every block exists.
-        teleport.TargetTeleporters = block.Properties != null && block.Properties.TryGetValue("Targets", out object targets) && targets is IEnumerable<object> targetList
+        teleport.TargetTeleporters = block.Properties.TryGetValue("Targets", out object targets) && targets is IEnumerable<object> targetList
             ? targetList.Select(x => new TargetTeleport { Id = Convert.ToString(x) }).ToArray()
             : Array.Empty<TargetTeleport>();
 
