@@ -96,12 +96,10 @@ public static class Decompiler
         _schematicBuilder = new GameObject("SchematicBuilder").AddComponent<SchematicBuilder>().Init();
 
         CreateRecursiveFromID(_schematicData.RootObjectId, _schematicData.Blocks, _rootTransform);
+        LinkTeleports();
 
         if (_schematicDirectoryPath != null)
-        {
-            // CreateTeleporters();
             AddRigidbodies();
-        }
 
         Debug.Log($"<color=#00FF00>Successfully imported <b>{_schematicName}</b> schematic in {stopwatch.ElapsedMilliseconds} ms!</color>");
         NullifyFields();
@@ -167,57 +165,19 @@ public static class Decompiler
         return false;
     }
 
-    /*
-    private static void CreateTeleporters()
+    private static void LinkTeleports()
     {
-        string teleportPath = Path.Combine(_schematicDirectoryPath, $"{_schematicName}-Teleports.json");
-        if (!File.Exists(teleportPath))
-            return;
+        TeleportComponent[] teleports = _rootTransform.GetComponentsInChildren<TeleportComponent>();
 
-        foreach (SerializableTeleport teleport in JsonConvert.DeserializeObject<List<SerializableTeleport>>(File.ReadAllText(teleportPath)))
+        foreach (TeleportComponent teleport in teleports)
         {
-            GameObject gameObject = Object.Instantiate(_blockPrefabs.FirstOrDefault(x => x.name == "Teleporter"));
-            gameObject.name = teleport.Name;
-            gameObject.transform.parent = _objectFromId[teleport.ParentId];
-            gameObject.transform.localPosition = teleport.Position;
-            gameObject.transform.localEulerAngles = teleport.Rotation;
-            gameObject.transform.localScale = teleport.Scale;
-
-            if (gameObject.TryGetComponent(out TeleportComponent teleportComponent))
+            foreach (TargetTeleport target in teleport.TargetTeleporters)
             {
-                teleportComponent.TargetTeleporters = teleport.TargetTeleporters.ToArray();
-                teleportComponent.RoomType = teleport.RoomType;
-                teleportComponent.AllowedRoleTypes = teleport.AllowedRoles.ToArray();
-                teleportComponent.Cooldown = teleport.Cooldown;
-                teleportComponent.TeleportFlags = teleport.TeleportFlags;
-                teleportComponent.LockOnEvent = teleport.LockOnEvent;
-                teleportComponent.SoundOnTeleport = teleport.TeleportSoundId;
-
-                if (teleport.PlayerRotationX.HasValue)
-                {
-                    teleportComponent.OverridePlayerXRotation = true;
-                    teleportComponent.PlayerRotationX = teleport.PlayerRotationX.Value;
-                }
-
-                if (teleport.PlayerRotationY.HasValue)
-                {
-                    teleportComponent.OverridePlayerYRotation = true;
-                    teleportComponent.PlayerRotationY = teleport.PlayerRotationY.Value;
-                }
-            }
-
-            _objectFromId.Add(teleport.ObjectId, gameObject.transform);
-        }
-
-        foreach (TeleportComponent teleport in _rootTransform.GetComponentsInChildren<TeleportComponent>())
-        {
-            foreach (TargetTeleporter targetTeleporter in teleport.TargetTeleporters)
-            {
-                targetTeleporter.Teleporter = _objectFromId[targetTeleporter.Id].GetComponent<TeleportComponent>();
+                // Targets outside this schematic (e.g. map teleports) stay as a plain Id.
+                target.Teleport = teleports.FirstOrDefault(x => x != teleport && x.Id == target.Id);
             }
         }
     }
-    */
 
     private static void AddRigidbodies()
     {

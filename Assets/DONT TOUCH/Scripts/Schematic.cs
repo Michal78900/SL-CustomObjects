@@ -14,13 +14,13 @@ public class Schematic : SchematicBlock
 
     public void CompileSchematic()
     {
+        ValidateTeleportIds();
         SetupOutput(out string schematicDirectoryPath);
 
         int rootObjectId = transform.GetInstanceID();
         BlockList.RootObjectId = rootObjectId;
         BlockList.Blocks.Clear();
         RigidbodyDictionary.Clear();
-        Teleports.Clear();
 
         if (TryGetComponent(out Rigidbody rigidbody))
             RigidbodyDictionary.Add(rootObjectId, new SerializableRigidbody(rigidbody));
@@ -57,11 +57,6 @@ public class Schematic : SchematicBlock
         if (RigidbodyDictionary.Count > 0)
             File.WriteAllText(Path.Combine(schematicDirectoryPath, $"{name}-Rigidbodies.json"),
                 JsonConvert.SerializeObject(RigidbodyDictionary, Formatting.Indented,
-                    new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
-
-        if (Teleports.Count > 0)
-            File.WriteAllText(Path.Combine(schematicDirectoryPath, $"{name}-Teleports.json"),
-                JsonConvert.SerializeObject(Teleports, Formatting.Indented,
                     new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 
         if (Config.ZipCompiledSchematics)
@@ -104,6 +99,22 @@ public class Schematic : SchematicBlock
         // return false;
     }
 
+    private void ValidateTeleportIds()
+    {
+        Dictionary<string, TeleportComponent> seen = new Dictionary<string, TeleportComponent>();
+
+        foreach (TeleportComponent teleport in GetComponentsInChildren<TeleportComponent>())
+        {
+            if (teleport.CompareTag("EditorOnly"))
+                continue;
+
+            if (seen.TryGetValue(teleport.Id, out TeleportComponent other))
+                throw new Exception($"Teleports {other.name} and {teleport.name} have the same Id ({teleport.Id}). Use \"Regenerate Id\" on one of them.");
+
+            seen.Add(teleport.Id, teleport);
+        }
+    }
+
     private void SetupOutput(out string schematicDirectoryPath)
     {
         string parentDirectoryPath = Directory.Exists(Config.ExportPath) ? Config.ExportPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
@@ -142,7 +153,6 @@ public class Schematic : SchematicBlock
 
     internal readonly SchematicObjectDataList BlockList = new SchematicObjectDataList();
     internal readonly Dictionary<int, SerializableRigidbody> RigidbodyDictionary = new Dictionary<int, SerializableRigidbody>();
-    internal readonly List<SerializableTeleport> Teleports = new List<SerializableTeleport>();
 
     private static BuildAssetBundleOptions AssetBundleBuildOptions => BuildAssetBundleOptions.ChunkBasedCompression |
                                                                       BuildAssetBundleOptions.ForceRebuildAssetBundle |
