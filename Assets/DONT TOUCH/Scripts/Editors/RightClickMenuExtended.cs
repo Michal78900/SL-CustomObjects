@@ -74,6 +74,28 @@ public class RightClickMenuExtended
 	private static void CreateLight(MenuCommand menuCommand, LightType lightType) => CreateBlock(menuCommand, $"Assets/Resources/Blocks/Lights/{lightType} Light.prefab");
 	#endregion
 
+	#region Lockers
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Pedestal", false, -1)]
+	private static void CreatePedestal(MenuCommand menuCommand) => CreateLocker(menuCommand, "Pedestal");
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Large Gun Locker", false, -1)]
+	private static void CreateLargeGunLocker(MenuCommand menuCommand) => CreateLocker(menuCommand, "LargeGunLocker");
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Rifle Rack", false, -1)]
+	private static void CreateRifleRack(MenuCommand menuCommand) => CreateLocker(menuCommand, "RifleRack");
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Misc Locker", false, -1)]
+	private static void CreateMiscLocker(MenuCommand menuCommand) => CreateLocker(menuCommand, "MiscLocker");
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Medkit Cabinet", false, -1)]
+	private static void CreateMedkitCabinet(MenuCommand menuCommand) => CreateLocker(menuCommand, "CabinetMedkit");
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Adrenaline Cabinet", false, -1)]
+	private static void CreateAdrenalineCabinet(MenuCommand menuCommand) => CreateLocker(menuCommand, "CabinetAdrenaline");
+
+	private static void CreateLocker(MenuCommand menuCommand, string prefabName) => CreateBlock(menuCommand, $"Assets/Resources/Blocks/Lockers/{prefabName}.prefab");
+	#endregion
+
 	[MenuItem("GameObject/🛠️ MER Blocks/Pickup", false, -1)]
 	private static void CreatePickup(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Pickup.prefab");
 

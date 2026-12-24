@@ -41,7 +41,7 @@ public class LockerComponent : SchematicBlock
     }
 
     [ContextMenu("Load default settings")]
-    private void LoadDefaultSettings()
+    public void LoadDefaultSettings()
     {
         Undo.RecordObject(this, "Load default locker settings");
         LockerDefaults.Load(this);

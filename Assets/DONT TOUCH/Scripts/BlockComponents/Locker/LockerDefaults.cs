@@ -134,7 +134,31 @@ public static class LockerDefaults
         }
     }
 
-    private static ItemType GetPedestalItem(LockerType lockerType)
+    /// <summary>
+    /// Gets the names of the chambers, in the same order as in the game.
+    /// </summary>
+    public static string[] GetChamberNames(LockerType lockerType)
+    {
+        return lockerType switch
+        {
+            LockerType.LargeGun => new[]
+            {
+                "Large door 1", "Large door 2", "Large door 3", "Large door 4", "Large door 5",
+                "Small door 1", "Small door 2", "Small door 3", "Small door 4",
+                "Drawer",
+            },
+            LockerType.RifleRack => new[] { "Rifle", "Ammo 1", "Ammo 2", "Ammo 3", "Ammo 4", "Grenade 1", "Grenade 2" },
+            LockerType.Misc => new[] { "Door 1", "Door 2", "Shelf 1", "Shelf 2", "Shelf 3", "Shelf 4" },
+            LockerType.Medkit => new[] { "Medkit", "Adrenaline", "Painkillers" },
+            LockerType.Adrenaline => new[] { "Medkit", "Adrenaline", "Painkillers" },
+            LockerType.ExperimentalWeapon => new[] { "Weapon" },
+            _ => new[] { "Item" },
+        };
+    }
+
+    public static bool IsPedestal(LockerType lockerType) => GetPedestalItem(lockerType) != ItemType.None;
+
+    public static ItemType GetPedestalItem(LockerType lockerType)
     {
         return lockerType switch
         {
