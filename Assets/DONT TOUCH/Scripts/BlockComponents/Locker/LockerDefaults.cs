@@ -135,6 +135,24 @@ public static class LockerDefaults
     }
 
     /// <summary>
+    /// Gets the path to the locker prefab, or null if there is no model for this type yet.
+    /// </summary>
+    public static string GetPrefabPath(LockerType lockerType)
+    {
+        string prefabName = lockerType switch
+        {
+            LockerType.LargeGun => "LargeGunLocker",
+            LockerType.RifleRack => "RifleRack",
+            LockerType.Misc => "MiscLocker",
+            LockerType.Medkit => "CabinetMedkit",
+            LockerType.Adrenaline => "CabinetAdrenaline",
+            _ => IsPedestal(lockerType) ? "Pedestal" : null,
+        };
+
+        return prefabName != null ? $"Assets/Resources/Blocks/Lockers/{prefabName}.prefab" : null;
+    }
+
+    /// <summary>
     /// Gets the names of the chambers, in the same order as in the game.
     /// </summary>
     public static string[] GetChamberNames(LockerType lockerType)
