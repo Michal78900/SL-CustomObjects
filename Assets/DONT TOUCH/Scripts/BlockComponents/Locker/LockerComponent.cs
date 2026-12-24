@@ -1,85 +1,55 @@
 ﻿using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 public class LockerComponent : SchematicBlock
 {
-    // [ReorderableList]
-    public LockerChamber[] Chambers = new LockerChamber[] { };
-    
-    // [ReorderableList]
-    public string[] AllowedRoleTypes =
-    {
-        "Scp0492",
-        "Scp049",
-        "Scp096",
-        "Scp106",
-        "Scp173",
-        "Scp93953",
-        "Scp93989",
-        "ClassD",
-        "Scientist",
-        "FacilityGuard",
-        "NtfPrivate",
-        "NtfSergeant",
-        "NtfSpecialist",
-        "NtfCaptain",
-        "ChaosConscript",
-        "ChaosRifleman",
-        "ChaosRepressor",
-        "ChaosMarauder",
-        "Tutorial",
-    };
-    
-    public bool ShuffleChambers = true;
-    
-    public KeycardPermissions KeycardPermissions = KeycardPermissions.None;
-    
-    public ushort OpenedChambers = 0;
-    
-    [Tooltip("Locks the locker after it was interacted with.")]
-    public bool InteractLock = false;
-    
-    [Tooltip("The chance for this locker to spawn.")]
-    // [Label("Chance %")]
-    // [MinValue(0f), MaxValue(100f)]
+    [Tooltip("The chance (in %) for this locker to spawn.")]
+    [Range(0f, 100f)]
     public float Chance = 100f;
-    
+
+    [Tooltip("Turn this on to change the items, permissions and open chambers.\nWhen it is off, the locker is the same as in the game.")]
+    public bool CustomSettings;
+
+    [Tooltip("Items that can appear in this locker. Every chamber picks one of them.")]
+    public List<LockerLoot> Loot = new List<LockerLoot>();
+
+    [Tooltip("Settings of every chamber.")]
+    public List<LockerChamber> ChamberSettings = new List<LockerChamber>();
+
     [HideInInspector]
     public LockerType LockerType;
-    
+
     public override BlockType BlockType => BlockType.Locker;
 
     public override void Compile(SchematicBlockData block)
     {
-        Dictionary<int, List<SerializableLockerItem>> chambers = new Dictionary<int, List<SerializableLockerItem>>(Chambers.Length);
-        int i = 0;
-
-        foreach (LockerChamber chamber in Chambers)
-        {
-            List<SerializableLockerItem> listOfItems = new List<SerializableLockerItem>(chamber.PossibleItems.Count);
-
-            foreach (LockerItem possibleItem in chamber.PossibleItems)
-            {
-                listOfItems.Add(new SerializableLockerItem(possibleItem));
-            }
-
-            chambers.Add(i, listOfItems);
-            i++;
-        }
-
         block.Properties = new Dictionary<string, object>
         {
             { "LockerType", LockerType },
-            { "Chambers", chambers },
-            { "ShuffleChambers", ShuffleChambers },
-            { "AllowedRoleTypes", AllowedRoleTypes },
-            { "KeycardPermissions", KeycardPermissions },
-            { "OpenedChambers", OpenedChambers },
-            { "InteractLock", InteractLock },
             { "Chance", Chance },
         };
 
+        // Without these MER keeps the default settings of the locker.
+        if (CustomSettings)
+        {
+            block.Properties.Add("Loot", Loot);
+            block.Properties.Add("Chambers", ChamberSettings);
+        }
+
         base.Compile(block);
-        // return true;
+    }
+
+    [ContextMenu("Load default settings")]
+    private void LoadDefaultSettings()
+    {
+        Undo.RecordObject(this, "Load default locker settings");
+        LockerDefaults.Load(this);
+    }
+
+    private void OnValidate()
+    {
+        if (CustomSettings && Loot.Count == 0 && ChamberSettings.Count == 0)
+            LockerDefaults.Load(this);
     }
 }
