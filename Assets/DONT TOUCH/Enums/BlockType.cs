@@ -11,4 +11,5 @@
     Text = 8,
     Interactable = 9,
     Waypoint = 10,
+    Door = 11,
 }

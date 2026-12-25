@@ -99,6 +99,64 @@ public class RightClickMenuExtended
 	private static void CreateLocker(MenuCommand menuCommand, LockerType lockerType) => CreateBlock(menuCommand, LockerDefaults.GetPrefabPath(lockerType));
 	#endregion
 
+	#region Doors
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/LCZ Door", false, -1)]
+	private static void CreateDoorLcz(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Lcz);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/HCZ Door", false, -1)]
+	private static void CreateDoorHcz(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Hcz);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/EZ Door", false, -1)]
+	private static void CreateDoorEz(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Ez);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/HCZ Bulk Door", false, -1)]
+	private static void CreateDoorBulkdoor(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Bulkdoor);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Gate", false, -1)]
+	private static void CreateDoorGate(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Gate);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/LCZ Keycard Door", false, -1)]
+	private static void CreateDoorLczKeycard(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.LczKeycard);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/EZ Keycard Door", false, -1)]
+	private static void CreateDoorEzKeycard(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.EzKeycard);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Keycard Gate", false, -1)]
+	private static void CreateDoorGateKeycard(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.GateKeycard);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Checkpoint", false, -1)]
+	private static void CreateDoorCheckpoint(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Checkpoint);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Checkpoint Gate", false, -1)]
+	private static void CreateDoorCheckpointGate(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.CheckpointGate);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Prison Door", false, -1)]
+	private static void CreateDoorPrison(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Prison);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/SCP-914 Door", false, -1)]
+	private static void CreateDoorScp914(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.Scp914);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Surface Exterior Door", false, -1)]
+	private static void CreateDoorSzExterior(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.SzExterior);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Surface Exterior Double Door", false, -1)]
+	private static void CreateDoorSzExteriorDouble(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.SzExteriorDouble);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Surface Interior Door", false, -1)]
+	private static void CreateDoorSzInterior(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.SzInterior);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Yellow Garage Door", false, -1)]
+	private static void CreateDoorGarageYellow(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.GarageYellow);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/White Garage Door", false, -1)]
+	private static void CreateDoorGarageWhite(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.GarageWhite);
+
+	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Tall White Garage Door", false, -1)]
+	private static void CreateDoorGarageWhiteTall(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.GarageWhiteTall);
+
+	private static void CreateDoor(MenuCommand menuCommand, DoorType doorType) => PlaceBlock(menuCommand, DoorComponent.Create(doorType).gameObject);
+	#endregion
+
 	[MenuItem("GameObject/🛠️ MER Blocks/Pickup", false, -1)]
 	private static void CreatePickup(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Pickup.prefab");
 
@@ -123,6 +181,11 @@ public class RightClickMenuExtended
 		if (instance == null)
 			return;
 
+		PlaceBlock(menuCommand, instance);
+	}
+
+	private static void PlaceBlock(MenuCommand menuCommand, GameObject instance)
+	{
 		GameObject parent = Selection.activeGameObject;
 
 		if (menuCommand.context as GameObject != null)
