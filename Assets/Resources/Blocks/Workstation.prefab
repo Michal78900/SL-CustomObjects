@@ -24,8 +24,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1194744054347542}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.174, z: 0.746}
+  m_LocalPosition: {x: 0, y: 0.854025, z: 0.542677}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4435102872301330}
   - {fileID: 4424061268576310}
@@ -59,6 +60,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4077337906710609}
   m_Father: {fileID: 0}
@@ -76,6 +78,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7b9f6b4a75c77c4087bac494c5042cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  IsInteractable: 1
 --- !u!1 &1882545848358147
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,9 +104,10 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1882545848358147}
-  m_LocalRotation: {x: -2.117582e-22, y: 0.2588191, z: 4.235165e-22, w: 0.9659258}
+  m_LocalRotation: {x: 0, y: 0.25881898, z: 0, w: 0.9659259}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.315069, y: 3.193878, z: 3.193879}
+  m_LocalScale: {x: 1.684095, y: 2.323384, z: 2.323384}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4077337906710609}
   m_RootOrder: 1
@@ -115,7 +119,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1882545848358147}
-  m_Mesh: {fileID: 4300000, guid: 0b8a37e812a51b44f9d071e1b323e081, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e402ce7ff4a626a01a8dea9bd90224b5, type: 2}
 --- !u!23 &23791499251451204
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -127,14 +131,16 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 4294967295
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fff06561d0e2e5842844953d25884fff, type: 2}
+  - {fileID: 2100000, guid: ce36c9c4b43448b38a205de660f16af7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -155,6 +161,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &1970541627361642
 GameObject:
   m_ObjectHideFlags: 0
@@ -180,9 +187,10 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1970541627361642}
-  m_LocalRotation: {x: 0.0000000218557, y: -0.000001460314, z: 2.975398e-14, w: 1}
-  m_LocalPosition: {x: -0.1510007, y: 0.822998, z: -0.5090025}
-  m_LocalScale: {x: 0.07265045, y: 0.07265044, z: 0.1663073}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.109845, y: 0.598689, z: -0.370273}
+  m_LocalScale: {x: 0.05285, y: 0.052849, z: 0.12098}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4077337906710609}
   m_RootOrder: 0
@@ -194,7 +202,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1970541627361642}
-  m_Mesh: {fileID: 4300000, guid: b6f51e8764f437448a3ea45f6b362290, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 26c6193629a9ef44bb6dbf8fcebee18a, type: 2}
 --- !u!23 &23298562076689268
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -206,14 +214,16 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 0
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 4294967295
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fff06561d0e2e5842844953d25884fff, type: 2}
+  - {fileID: 2100000, guid: 0417d43a4ab5d70d282c4c596446420d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -233,4 +243,5 @@ MeshRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0 
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}

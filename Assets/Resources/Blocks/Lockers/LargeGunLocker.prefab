@@ -1,5 +1,88 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5346790956005647409
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8854105446375005875}
+  - component: {fileID: 6457487450462953713}
+  - component: {fileID: 51485365520826889}
+  m_Layer: 0
+  m_Name: Card readers
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8854105446375005875
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5346790956005647409}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6387093178930934018}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &6457487450462953713
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5346790956005647409}
+  m_Mesh: {fileID: 4300000, guid: b64214706b840d4c9b750c7579295b2b, type: 2}
+--- !u!23 &51485365520826889
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5346790956005647409}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e02a00ba64e0391c2a85f4f9c76d892f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388364298533057410
 GameObject:
   m_ObjectHideFlags: 0
@@ -26,6 +109,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.0095, y: -0.01880219, z: 0.04089278}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387228160791480208}
   - {fileID: 6394349380131550343}
@@ -58,6 +142,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.009708137, y: 0.007346582, z: 0.01587311}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387056465765500991}
   m_Father: {fileID: 6387040161797161689}
@@ -89,6 +174,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.0095, y: 0.00738, z: 0.01596}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387195682057895348}
   - {fileID: 6394463399914651459}
@@ -123,6 +209,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394045040514850230}
   m_RootOrder: 1
@@ -146,10 +233,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -174,6 +263,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388486223563070667
 GameObject:
   m_ObjectHideFlags: 0
@@ -202,6 +292,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394212553248416447}
   m_RootOrder: 1
@@ -225,10 +316,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -253,6 +346,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388504865845066331
 GameObject:
   m_ObjectHideFlags: 0
@@ -279,6 +373,7 @@ Transform:
   m_LocalRotation: {x: -0.6611711, y: -0.4659728, z: -0.07566535, w: -0.5830926}
   m_LocalPosition: {x: 0.005535379, y: -0.007542644, z: -0.001107063}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6386882161939925839}
   m_RootOrder: 0
@@ -313,6 +408,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394309960484880234}
   m_Father: {fileID: 6394041757237034676}
@@ -337,10 +433,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -365,6 +463,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!64 &6361663258926446456
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -418,6 +517,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0.5886448, z: 0, w: 0.8083918}
   m_LocalPosition: {x: 0.00864, y: -0.00895, z: -0.00219}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387091756442661056}
   m_RootOrder: 0
@@ -448,6 +548,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.0095, y: 0.00738, z: 0.04089278}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6386784876726874035}
   - {fileID: 6387157670890551445}
@@ -482,6 +583,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387107733991124422}
   m_RootOrder: 1
@@ -505,10 +607,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -533,6 +637,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388604399881574442
 GameObject:
   m_ObjectHideFlags: 0
@@ -559,6 +664,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.00905, y: 0.036296, z: 0.06665394}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394065315618879750}
   - {fileID: 6387045599593964431}
@@ -593,6 +699,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387091756442661056}
   m_RootOrder: 1
@@ -616,10 +723,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -644,6 +753,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388630827382789900
 GameObject:
   m_ObjectHideFlags: 0
@@ -672,6 +782,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387020944572773453}
   m_RootOrder: 1
@@ -695,10 +806,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -723,6 +836,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388636304563656642
 GameObject:
   m_ObjectHideFlags: 0
@@ -749,6 +863,7 @@ Transform:
   m_LocalRotation: {x: -0.6611711, y: -0.4659728, z: -0.07566535, w: -0.5830926}
   m_LocalPosition: {x: 0.005535379, y: -0.007542644, z: -0.001107063}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387107733991124422}
   m_RootOrder: 0
@@ -779,6 +894,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.0095, y: 0.033568, z: 0.04089278}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394166716555534025}
   - {fileID: 6386977536818084041}
@@ -811,6 +927,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.00905, y: -0.01608205, z: 0.06665394}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394085683541361861}
   - {fileID: 6387145830478295357}
@@ -843,6 +960,7 @@ Transform:
   m_LocalRotation: {x: -0.6611711, y: -0.4659728, z: -0.07566535, w: -0.5830926}
   m_LocalPosition: {x: 0.005535379, y: -0.007542644, z: -0.001107063}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394455849627607743}
   m_RootOrder: 0
@@ -873,6 +991,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0.5886448, z: 0, w: 0.8083918}
   m_LocalPosition: {x: 0.00864, y: -0.00895, z: -0.00219}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394293130972008555}
   m_RootOrder: 0
@@ -903,6 +1022,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.00905, y: 0.010101, z: 0.06665394}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387177763043530907}
   - {fileID: 6386879065388431477}
@@ -935,6 +1055,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.00905, y: 0.036296, z: 0.01564}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387032864036710325}
   - {fileID: 6394047759021000204}
@@ -967,6 +1088,7 @@ Transform:
   m_LocalRotation: {x: -0.6611711, y: -0.4659728, z: -0.07566535, w: -0.5830926}
   m_LocalPosition: {x: 0.005535379, y: -0.007542644, z: -0.001107063}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387020944572773453}
   m_RootOrder: 0
@@ -999,6 +1121,7 @@ Transform:
   m_LocalRotation: {x: -0.5, y: 0.5, z: 0.5, w: 0.5}
   m_LocalPosition: {x: 0.222, y: -0.014, z: 0.829}
   m_LocalScale: {x: 41, y: 41, z: 41}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394045040514850230}
   - {fileID: 6387091756442661056}
@@ -1035,10 +1158,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1063,6 +1188,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388870870817224557
 GameObject:
   m_ObjectHideFlags: 0
@@ -1089,6 +1215,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.0024, y: 0, z: 1}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387040161797161689}
   m_RootOrder: 12
@@ -1119,6 +1246,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0.5886448, z: 0, w: 0.8083918}
   m_LocalPosition: {x: 0.00864, y: -0.00895, z: -0.00219}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394503719219796404}
   m_RootOrder: 0
@@ -1150,8 +1278,10 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6387040161797161689}
+  - {fileID: 8854105446375005875}
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1167,43 +1297,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00a1663237b9463697c2bacc0b552379, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Chambers:
-  - PossibleItems:
-    - ItemType: 0
-      CustomItem: 
-      Attachments: 
-      Chance: 0
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  - PossibleItems: []
-  AllowedRoleTypes:
-  - Scp0492
-  - Scp049
-  - Scp096
-  - Scp106
-  - Scp173
-  - Scp93953
-  - Scp93989
-  - ClassD
-  - Scientist
-  - FacilityGuard
-  - NtfPrivate
-  - NtfSergeant
-  - NtfSpecialist
-  - NtfCaptain
-  - ChaosConscript
-  - ChaosRifleman
-  - ChaosRepressor
-  - ChaosMarauder
-  - Tutorial
-  KeycardPermissions: 256
-  OpenedChambers: 0
   Chance: 100
+  CustomSettings: 0
+  Loot: []
+  ChamberSettings: []
+  MinChambersToFill: 0
+  MaxChambersToFill: 0
   LockerType: 1
 --- !u!1 &6388988591046369321
 GameObject:
@@ -1233,6 +1332,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394455849627607743}
   m_RootOrder: 1
@@ -1256,10 +1356,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1284,6 +1386,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6388990847804416666
 GameObject:
   m_ObjectHideFlags: 0
@@ -1312,6 +1415,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394503719219796404}
   m_RootOrder: 1
@@ -1335,10 +1439,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1363,6 +1469,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6389005256567161785
 GameObject:
   m_ObjectHideFlags: 0
@@ -1389,6 +1496,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.00905, y: -0.01608205, z: 0.01564}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6394106634966117842}
   - {fileID: 6386836380068475011}
@@ -1423,6 +1531,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394293130972008555}
   m_RootOrder: 1
@@ -1446,10 +1555,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1474,6 +1585,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6389079121936023211
 GameObject:
   m_ObjectHideFlags: 0
@@ -1500,6 +1612,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0.5886448, z: 0, w: 0.8083918}
   m_LocalPosition: {x: 0.00864, y: -0.00895, z: -0.00219}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394045040514850230}
   m_RootOrder: 0
@@ -1530,6 +1643,7 @@ Transform:
   m_LocalRotation: {x: -0.6034827, y: 0.3517146, z: 0.3685334, w: -0.6134237}
   m_LocalPosition: {x: 0.01111, y: -0.01131, z: -0.01163}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387056465765500991}
   m_RootOrder: 0
@@ -1562,6 +1676,7 @@ Transform:
   m_LocalRotation: {x: 0.7071066, y: -0.7071071, z: 0.0000003278255, w: 0.0000002682209}
   m_LocalPosition: {x: 0.00414, y: 0.05134, z: 0.04475}
   m_LocalScale: {x: 0.002000386, y: 0.002167524, z: 0.001275225}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387040161797161689}
   m_RootOrder: 11
@@ -1585,10 +1700,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1613,6 +1730,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6389186162856178818
 GameObject:
   m_ObjectHideFlags: 0
@@ -1641,6 +1759,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6386882161939925839}
   m_RootOrder: 1
@@ -1664,10 +1783,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1692,6 +1813,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6390514233569591408
 GameObject:
   m_ObjectHideFlags: 0
@@ -1720,6 +1842,7 @@ Transform:
   m_LocalRotation: {x: -0.0238438, y: 0.7145327, z: 0.01824161, w: -0.6989577}
   m_LocalPosition: {x: 0.003799745, y: 0.06031, z: 0.04937493}
   m_LocalScale: {x: 0.1274862, y: 0.1274862, z: 0.1274862}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6387040161797161689}
   m_RootOrder: 10
@@ -1743,10 +1866,12 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1771,6 +1896,7 @@ MeshRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6390599320965811426
 GameObject:
   m_ObjectHideFlags: 0
@@ -1797,6 +1923,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0.5886448, z: 0, w: 0.8083918}
   m_LocalPosition: {x: 0.00864, y: -0.00895, z: -0.00219}
   m_LocalScale: {x: 0.02439024, y: 0.02439024, z: 0.02439024}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 6394212553248416447}
   m_RootOrder: 0
