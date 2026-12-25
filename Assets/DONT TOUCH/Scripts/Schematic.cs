@@ -87,16 +87,7 @@ public class Schematic : SchematicBlock
     // This is only used in nested schematics (schematics inside other schematics)
     public override void Compile(SchematicBlockData block)
     {
-        return;
-        block.Rotation = transform.localEulerAngles;
-
-        block.BlockType = BlockType.Schematic;
-        block.Properties = new Dictionary<string, object>
-        {
-            { "SchematicName", name }
-        };
-
-        // return false;
+        // Not supported yet.
     }
 
     private void ValidateTeleportIds()

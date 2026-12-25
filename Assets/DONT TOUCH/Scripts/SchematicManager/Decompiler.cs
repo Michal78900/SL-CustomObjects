@@ -147,19 +147,21 @@ public static class Decompiler
 
         if (!string.IsNullOrEmpty(animatorName))
         {
-            Object animatorObject = AssetBundle.GetAllLoadedAssetBundles().FirstOrDefault(x => x.mainAsset.name == animatorName)?.LoadAllAssets().First(x => x is RuntimeAnimatorController);
+            // Blocks can share a controller, and its bundle can't be loaded twice.
+            animatorController = AssetBundle.GetAllLoadedAssetBundles()
+                .SelectMany(x => x.LoadAllAssets<RuntimeAnimatorController>())
+                .FirstOrDefault(x => x.name == animatorName);
 
-            if (animatorObject == null)
+            if (animatorController == null)
             {
                 string path = Path.Combine(_schematicDirectoryPath, animatorName);
 
                 if (!File.Exists(path))
                     return false;
 
-                animatorObject = AssetBundle.LoadFromFile(path).LoadAllAssets().First(x => x is RuntimeAnimatorController);
+                animatorController = AssetBundle.LoadFromFile(path).LoadAllAssets<RuntimeAnimatorController>().First();
             }
 
-            animatorController = animatorObject as RuntimeAnimatorController;
             return true;
         }
 
