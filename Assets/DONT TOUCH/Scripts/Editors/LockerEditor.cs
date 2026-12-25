@@ -9,7 +9,7 @@
     public class LockerEditor : Editor
     {
         private static readonly LockerType[] PedestalTypes = ((LockerType[])Enum.GetValues(typeof(LockerType))).Where(LockerDefaults.IsPedestal).ToArray();
-        private static readonly string[] PedestalNames = PedestalTypes.Select(x => x.ToString().Replace("Pedestal", string.Empty)).ToArray();
+        private static readonly string[] PedestalNames = PedestalTypes.Select(GetPedestalName).ToArray();
 
         public override void OnInspectorGUI()
         {
@@ -41,6 +41,16 @@
             EditorGUILayout.Space();
             if (GUILayout.Button("Reset to default settings"))
                 locker.ResetToDefaultSettings();
+        }
+
+        private static string GetPedestalName(LockerType lockerType)
+        {
+            return lockerType switch
+            {
+                LockerType.Pedestal => "Empty",
+                LockerType.PedestalRounded => "Empty (with ball holder)",
+                _ => lockerType.ToString().Replace("Pedestal", string.Empty),
+            };
         }
 
         // All pedestals share one prefab here. In the game they differ in the default item and slightly in the model.

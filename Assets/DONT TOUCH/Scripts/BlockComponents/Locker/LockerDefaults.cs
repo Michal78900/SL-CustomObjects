@@ -180,7 +180,7 @@ public static class LockerDefaults
         };
     }
 
-    public static bool IsPedestal(LockerType lockerType) => GetPedestalItem(lockerType) != ItemType.None;
+    public static bool IsPedestal(LockerType lockerType) => lockerType is LockerType.Pedestal or LockerType.PedestalRounded || GetPedestalItem(lockerType) != ItemType.None;
 
     public static ItemType GetPedestalItem(LockerType lockerType)
     {
@@ -196,6 +196,7 @@ public static class LockerDefaults
             LockerType.PedestalScp1576 => ItemType.SCP1576,
             LockerType.PedestalAntiScp207 => ItemType.AntiSCP207,
             LockerType.PedestalScp1344 => ItemType.SCP1344,
+            LockerType.PedestalScp1509 => ItemType.SCP1509,
             _ => ItemType.None,
         };
     }

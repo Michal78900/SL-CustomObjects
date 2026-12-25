@@ -16,4 +16,7 @@
     PedestalAntiScp207 = 13,
     PedestalScp1344 = 14,
     ExperimentalWeapon = 15,
+    PedestalScp1509 = 16,
+    Pedestal = 17,
+    PedestalRounded = 18,
 }
