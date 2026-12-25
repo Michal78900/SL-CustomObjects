@@ -90,22 +90,29 @@ public static class Decompiler
         {
             { _schematicData.RootObjectId, _rootTransform },
         };
+        _animatorControllers = new Dictionary<string, RuntimeAnimatorController>();
 
         System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
         Debug.Log("<color=#FFFF00>Importing schematic...</color>");
 
         _schematicBuilder = new GameObject("SchematicBuilder").AddComponent<SchematicBuilder>().Init();
 
-        CreateRecursiveFromID(_schematicData.RootObjectId, _schematicData.Blocks, _rootTransform);
-        LinkTeleports();
+        try
+        {
+            CreateRecursiveFromID(_schematicData.RootObjectId, _schematicData.Blocks, _rootTransform);
+            LinkTeleports();
 
-        if (_schematicDirectoryPath != null)
-            AddRigidbodies();
+            if (_schematicDirectoryPath != null)
+                AddRigidbodies();
 
-        Debug.Log($"<color=#00FF00>Successfully imported <b>{_schematicName}</b> schematic in {stopwatch.ElapsedMilliseconds} ms!</color>");
-        NullifyFields();
-
-		Object.DestroyImmediate(_schematicBuilder.gameObject);
+            Debug.Log($"<color=#00FF00>Successfully imported <b>{_schematicName}</b> schematic in {stopwatch.ElapsedMilliseconds} ms!</color>");
+        }
+        finally
+        {
+            // The builder's components throw exceptions on every update if it stays in the scene.
+            NullifyFields();
+            Object.DestroyImmediate(_schematicBuilder.gameObject);
+        }
     }
 
     private static void CreateRecursiveFromID(int id, List<SchematicBlockData> blocks, Transform parentGameObject)
@@ -145,27 +152,26 @@ public static class Decompiler
     {
         animatorController = null;
 
-        if (!string.IsNullOrEmpty(animatorName))
-        {
-            // Blocks can share a controller, and its bundle can't be loaded twice.
-            animatorController = AssetBundle.GetAllLoadedAssetBundles()
-                .SelectMany(x => x.LoadAllAssets<RuntimeAnimatorController>())
-                .FirstOrDefault(x => x.name == animatorName);
+        if (string.IsNullOrEmpty(animatorName))
+            return false;
 
-            if (animatorController == null)
-            {
-                string path = Path.Combine(_schematicDirectoryPath, animatorName);
+        // Blocks can share a controller, and its bundle can't be loaded twice.
+        if (_animatorControllers.TryGetValue(animatorName, out animatorController))
+            return animatorController != null;
 
-                if (!File.Exists(path))
-                    return false;
+        string path = Path.Combine(_schematicDirectoryPath, animatorName);
+        if (!File.Exists(path))
+            return false;
 
-                animatorController = AssetBundle.LoadFromFile(path).LoadAllAssets<RuntimeAnimatorController>().First();
-            }
+        AssetBundle bundle = AssetBundle.LoadFromFile(path);
+        if (bundle != null && !AnimationSource.TryRestore(bundle, _schematicName, out animatorController))
+            animatorController = bundle.LoadAllAssets<RuntimeAnimatorController>().FirstOrDefault();
 
-            return true;
-        }
+        if (animatorController == null)
+            Debug.LogWarning($"The file \"{animatorName}\" has no animator controller. Blocks that use it won't be animated.");
 
-        return false;
+        _animatorControllers.Add(animatorName, animatorController);
+        return animatorController != null;
     }
 
     private static void LinkTeleports()
@@ -207,6 +213,7 @@ public static class Decompiler
         _schematicDirectoryPath = null;
         _schematicData = null;
         _objectFromId = null;
+        _animatorControllers = null;
         AssetBundle.UnloadAllAssetBundles(false);
     }
 
@@ -215,5 +222,6 @@ public static class Decompiler
     private static string _schematicDirectoryPath;
     private static SchematicObjectDataList _schematicData;
     private static Dictionary<int, Transform> _objectFromId;
+    private static Dictionary<string, RuntimeAnimatorController> _animatorControllers;
 }
 

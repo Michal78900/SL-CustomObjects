@@ -15,12 +15,18 @@ public class Schematic : SchematicBlock
     public void CompileSchematic()
     {
         ValidateTeleportIds();
+
+        // The output folder is deleted first, so check this before anything is lost.
+        if (!ValidateAnimators())
+            return;
+
         SetupOutput(out string schematicDirectoryPath);
 
         int rootObjectId = transform.GetInstanceID();
         BlockList.RootObjectId = rootObjectId;
         BlockList.Blocks.Clear();
         RigidbodyDictionary.Clear();
+        HashSet<RuntimeAnimatorController> builtControllers = new();
 
         if (TryGetComponent(out Rigidbody rigidbody))
             RigidbodyDictionary.Add(rootObjectId, new SerializableRigidbody(rigidbody));
@@ -38,10 +44,8 @@ public class Schematic : SchematicBlock
                 RuntimeAnimatorController runtimeAnimatorController = animator.runtimeAnimatorController;
                 data.AnimatorName = runtimeAnimatorController.name;
 
-                BuildPipeline.BuildAssetBundle(runtimeAnimatorController,
-                    runtimeAnimatorController.animationClips,
-                    Path.Combine(schematicDirectoryPath, runtimeAnimatorController.name),
-                    AssetBundleBuildOptions, EditorUserBuildSettings.activeBuildTarget);
+                if (builtControllers.Add(runtimeAnimatorController))
+                    BuildAnimatorBundle(runtimeAnimatorController, schematicDirectoryPath);
             }
 
             if (block.TryGetComponent(out rigidbody))
@@ -69,6 +73,25 @@ public class Schematic : SchematicBlock
         Debug.Log($"<color=#00FF00><b>{name}</b> has been successfully compiled!</color>");
     }
 
+    private static void BuildAnimatorBundle(RuntimeAnimatorController controller, string schematicDirectoryPath)
+    {
+        try
+        {
+            List<UnityEngine.Object> assets = new List<UnityEngine.Object>(controller.animationClips);
+            TextAsset source = AnimationSource.Create(controller);
+            if (source != null)
+                assets.Add(source);
+
+            BuildPipeline.BuildAssetBundle(controller, assets.ToArray(),
+                Path.Combine(schematicDirectoryPath, controller.name),
+                AssetBundleBuildOptions, EditorUserBuildSettings.activeBuildTarget);
+        }
+        finally
+        {
+            AnimationSource.Delete();
+        }
+    }
+
     public void Update()
     {
         if (transform.localScale != Vector3.one)
@@ -88,6 +111,25 @@ public class Schematic : SchematicBlock
     public override void Compile(SchematicBlockData block)
     {
         // Not supported yet.
+    }
+
+    private bool ValidateAnimators()
+    {
+        foreach (SchematicBlock block in GetComponentsInChildren<SchematicBlock>())
+        {
+            if (block.CompareTag("EditorOnly") || block == this || !block.TryGetComponent(out Animator animator))
+                continue;
+
+            RuntimeAnimatorController controller = animator.runtimeAnimatorController;
+            if (controller == null || AssetDatabase.Contains(controller))
+                continue;
+
+            Debug.LogError($"<color=red><b>{name}</b> was not compiled! The controller \"{controller.name}\" on \"{block.name}\" is not saved in the project, " +
+                           "because it was imported from a schematic without editable animations. Assign a controller from the project or remove the Animator.</color>", block);
+            return false;
+        }
+
+        return true;
     }
 
     private void ValidateTeleportIds()
