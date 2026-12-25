@@ -154,7 +154,12 @@ public class RightClickMenuExtended
 	[MenuItem("GameObject/🛠️ MER Blocks/Doors/Tall White Garage Door", false, -1)]
 	private static void CreateDoorGarageWhiteTall(MenuCommand menuCommand) => CreateDoor(menuCommand, DoorType.GarageWhiteTall);
 
-	private static void CreateDoor(MenuCommand menuCommand, DoorType doorType) => PlaceBlock(menuCommand, DoorComponent.Create(doorType).gameObject);
+	private static void CreateDoor(MenuCommand menuCommand, DoorType doorType)
+	{
+		DoorComponent door = DoorComponent.Create(doorType);
+		if (door != null)
+			PlaceBlock(menuCommand, door.gameObject);
+	}
 	#endregion
 
 	[MenuItem("GameObject/🛠️ MER Blocks/Pickup", false, -1)]

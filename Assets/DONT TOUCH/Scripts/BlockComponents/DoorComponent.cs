@@ -1,9 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
+[SelectionBase]
 public class DoorComponent : SchematicBlock
 {
+    // Children with the model. Every door prefab has both, so changing the type only swaps meshes and materials.
+    public const string FrameName = "Frame";
+    public const string LeafName = "Door";
+
     [Tooltip("Which door from the game to use.")]
     public DoorType DoorType = DoorType.Lcz;
 
@@ -21,12 +27,47 @@ public class DoorComponent : SchematicBlock
 
     public override BlockType BlockType => BlockType.Door;
 
+    public static string GetPrefabPath(DoorType doorType) => $"Assets/Resources/Blocks/Doors/{doorType}.prefab";
+
     public static DoorComponent Create(DoorType doorType)
     {
-        DoorComponent door = new GameObject("Door").AddComponent<DoorComponent>();
-        door.DoorType = doorType;
+        DoorComponent door = Create<DoorComponent>(GetPrefabPath(doorType));
+
+        // The type can be changed later, so it's not a part of the name.
+        if (door != null)
+            door.name = "Door";
 
         return door;
+    }
+
+    /// <summary>
+    /// Shows the model of the current <see cref="DoorType"/>. The door itself is hidden when it's open.
+    /// </summary>
+    public void UpdateModel()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GetPrefabPath(DoorType));
+        if (prefab == null)
+        {
+            Debug.LogError($"{GetPrefabPath(DoorType)} not found.");
+            return;
+        }
+
+        CopyModel(prefab.transform, FrameName, true);
+        CopyModel(prefab.transform, LeafName, !IsOpen);
+    }
+
+    private void CopyModel(Transform prefab, string childName, bool isVisible)
+    {
+        Transform source = prefab.Find(childName);
+        Transform target = transform.Find(childName);
+
+        // The user could have deleted the model.
+        if (source == null || target == null || !target.TryGetComponent(out MeshFilter filter) || !target.TryGetComponent(out MeshRenderer renderer))
+            return;
+
+        filter.sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+        renderer.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
+        renderer.enabled = isVisible;
     }
 
     public override void Compile(SchematicBlockData block)
@@ -45,19 +86,30 @@ public class DoorComponent : SchematicBlock
 
     public override void Decompile(ref GameObject gameObject, SchematicBlockData block, Transform parent)
     {
-        DoorComponent door = Create((DoorType)Convert.ToInt32(block.Properties["DoorType"]));
+        DoorType doorType = (DoorType)Convert.ToInt32(block.Properties["DoorType"]);
+        if (!Enum.IsDefined(typeof(DoorType), doorType))
+        {
+            Debug.LogWarning($"Door \"{block.Name}\" has an unknown type ({doorType}). It was imported as an LCZ door.");
+            doorType = DoorType.Lcz;
+        }
+
+        DoorComponent door = Create(doorType);
         gameObject = door.gameObject;
 
         door.IsOpen = block.Properties.TryGetValue("IsOpen", out object isOpen) && Convert.ToBoolean(isOpen);
         door.IsLocked = block.Properties.TryGetValue("IsLocked", out object isLocked) && Convert.ToBoolean(isLocked);
         door.RequiredPermissions = block.Properties.TryGetValue("RequiredPermissions", out object permissions) ? (KeycardPermissions)Convert.ToInt32(permissions) : KeycardPermissions.None;
         door.RequireAll = !block.Properties.TryGetValue("RequireAll", out object requireAll) || Convert.ToBoolean(requireAll);
+        door.UpdateModel();
 
         base.Decompile(ref gameObject, block, parent);
     }
 
     private void OnDrawGizmos()
     {
+        if (!IsOpen && !IsLocked)
+            return;
+
         Bounds bounds = GetBounds(DoorType);
         Color color = IsLocked ? Color.red : Color.cyan;
 
@@ -65,8 +117,11 @@ public class DoorComponent : SchematicBlock
         Gizmos.color = color;
         Gizmos.DrawWireCube(bounds.center, bounds.size);
 
-        // The filled part also makes the door clickable in the scene.
-        color.a = IsOpen ? 0.05f : 0.35f;
+        if (!IsOpen)
+            return;
+
+        // An open door has no visible model in the middle, so this makes it clickable in the scene.
+        color.a = 0.05f;
         Gizmos.color = color;
         Gizmos.DrawCube(bounds.center, bounds.size);
     }

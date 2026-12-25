@@ -1,6 +1,7 @@
 ﻿namespace DONT_TOUCH.Scripts.Editors
 {
     using UnityEditor;
+    using UnityEngine;
 
     [CustomEditor(typeof(DoorComponent))]
     [CanEditMultipleObjects]
@@ -10,8 +11,11 @@
         {
             serializedObject.Update();
 
+            EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(DoorComponent.DoorType)));
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(DoorComponent.IsOpen)));
+            bool modelChanged = EditorGUI.EndChangeCheck();
+
             EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(DoorComponent.IsLocked)));
 
             SerializedProperty permissions = serializedObject.FindProperty(nameof(DoorComponent.RequiredPermissions));
@@ -22,8 +26,21 @@
 
             serializedObject.ApplyModifiedProperties();
 
+            if (modelChanged)
+                UpdateModels();
+
             if (!serializedObject.isEditingMultipleObjects)
                 DrawHints((DoorComponent)target);
+        }
+
+        private void UpdateModels()
+        {
+            foreach (DoorComponent door in targets)
+            {
+                Undo.RecordObjects(door.GetComponentsInChildren<MeshFilter>(), "Change Door");
+                Undo.RecordObjects(door.GetComponentsInChildren<MeshRenderer>(), "Change Door");
+                door.UpdateModel();
+            }
         }
 
         private static void DrawHints(DoorComponent door)
