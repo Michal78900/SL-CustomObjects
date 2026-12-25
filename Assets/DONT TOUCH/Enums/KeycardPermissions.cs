@@ -61,3 +61,13 @@ public enum KeycardPermissions
     /// </summary>
     ScpOverride = 1024, // 0x0400
 }
+
+public static class KeycardPermissionsExtensions
+{
+    private const KeycardPermissions All = (KeycardPermissions)0x7FF;
+
+    /// <summary>
+    /// "Everything" in the Inspector is saved as -1, which MER can't read. This leaves only the permissions that exist.
+    /// </summary>
+    public static KeycardPermissions RemoveUndefined(this KeycardPermissions permissions) => permissions & All;
+}
