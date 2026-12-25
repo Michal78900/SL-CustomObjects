@@ -7,6 +7,7 @@ According to the `license.txt` file shipped with the game, its content is licens
 Changes made to the original files:
 
 - extracted from the game, renamed and sorted into one folder per object,
+- parts of some objects merged into one mesh, mask maps split into separate roughness and metallic maps,
 - large textures scaled down to at most 2048 px (color) or 1024 px (other maps).
 
 This project is not affiliated with or endorsed by Northwood Studios.

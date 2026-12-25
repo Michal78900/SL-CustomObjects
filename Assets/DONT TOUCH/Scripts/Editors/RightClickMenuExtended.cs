@@ -87,6 +87,9 @@ public class RightClickMenuExtended
 	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Misc Locker", false, -1)]
 	private static void CreateMiscLocker(MenuCommand menuCommand) => CreateLocker(menuCommand, LockerType.Misc);
 
+	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Experimental Weapon Locker", false, -1)]
+	private static void CreateExperimentalWeaponLocker(MenuCommand menuCommand) => CreateLocker(menuCommand, LockerType.ExperimentalWeapon);
+
 	[MenuItem("GameObject/🛠️ MER Blocks/Lockers/Medkit Cabinet", false, -1)]
 	private static void CreateMedkitCabinet(MenuCommand menuCommand) => CreateLocker(menuCommand, LockerType.Medkit);
 

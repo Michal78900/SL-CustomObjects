@@ -152,6 +152,7 @@ public static class LockerDefaults
             LockerType.Misc => "MiscLocker",
             LockerType.Medkit => "CabinetMedkit",
             LockerType.Adrenaline => "CabinetAdrenaline",
+            LockerType.ExperimentalWeapon => "ExperimentalWeaponLocker",
             _ => IsPedestal(lockerType) ? "Pedestal" : null,
         };
 
