@@ -41,6 +41,9 @@ public class LockerComponent : SchematicBlock
         // Without these MER keeps the default settings of the locker.
         if (CustomSettings)
         {
+            foreach (LockerChamber chamber in ChamberSettings)
+                chamber.RequiredPermissions = chamber.RequiredPermissions.RemoveUndefined();
+
             block.Properties.Add("Loot", Loot);
             block.Properties.Add("Chambers", ChamberSettings);
             block.Properties.Add("MinChambersToFill", MinChambersToFill);
