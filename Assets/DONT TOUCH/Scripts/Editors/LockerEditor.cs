@@ -30,6 +30,7 @@
                 EditorGUILayout.PropertyField(serializedObject.FindProperty(nameof(LockerComponent.Loot)));
                 EditorGUILayout.Space();
                 DrawChambers(locker);
+                DrawChambersToFill(locker);
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -38,8 +39,8 @@
                 return;
 
             EditorGUILayout.Space();
-            if (GUILayout.Button("Load default settings"))
-                locker.LoadDefaultSettings();
+            if (GUILayout.Button("Reset to default settings"))
+                locker.ResetToDefaultSettings();
         }
 
         // All pedestals share one prefab here. In the game they differ in the default item and slightly in the model.
@@ -70,7 +71,7 @@
             string[] names = LockerDefaults.GetChamberNames(locker.LockerType);
 
             if (chambers.arraySize != names.Length)
-                EditorGUILayout.HelpBox($"This locker has {names.Length} chambers, but {chambers.arraySize} are set. Load the default settings to fix it.", MessageType.Warning);
+                EditorGUILayout.HelpBox($"This locker has {names.Length} chambers, but {chambers.arraySize} are set. Reset to default settings to fix it.", MessageType.Warning);
 
             for (int i = 0; i < Mathf.Min(chambers.arraySize, names.Length); i++)
             {
@@ -80,6 +81,33 @@
                 if (i < locker.ChamberSettings.Count && IsAlwaysEmpty(locker, locker.ChamberSettings[i]))
                     EditorGUILayout.HelpBox($"{names[i]} will always be empty, because none of its items are in Loot.", MessageType.Info);
             }
+        }
+
+        private void DrawChambersToFill(LockerComponent locker)
+        {
+            int count = LockerDefaults.GetChamberNames(locker.LockerType).Length;
+            if (count < 2)
+                return;
+
+            SerializedProperty min = serializedObject.FindProperty(nameof(LockerComponent.MinChambersToFill));
+            SerializedProperty max = serializedObject.FindProperty(nameof(LockerComponent.MaxChambersToFill));
+
+            EditorGUILayout.Space();
+            bool wasFillingAll = min.intValue == 0;
+            bool fillAll = EditorGUILayout.Toggle(new GUIContent("Fill All Chambers", "Turn this off to put items only in some random chambers."), wasFillingAll);
+
+            if (fillAll != wasFillingAll)
+            {
+                min.intValue = fillAll ? 0 : 1;
+                max.intValue = fillAll ? 0 : count;
+            }
+
+            if (fillAll)
+                return;
+
+            EditorGUILayout.IntSlider(min, 1, count);
+            EditorGUILayout.IntSlider(max, 1, count);
+            max.intValue = Mathf.Max(min.intValue, max.intValue);
         }
 
         private static bool IsAlwaysEmpty(LockerComponent locker, LockerChamber chamber)

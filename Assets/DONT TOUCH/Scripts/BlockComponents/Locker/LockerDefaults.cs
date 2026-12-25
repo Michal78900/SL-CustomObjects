@@ -8,6 +8,10 @@ public static class LockerDefaults
 {
     public static void Load(LockerComponent locker)
     {
+        // 0 fills all chambers.
+        locker.MinChambersToFill = 0;
+        locker.MaxChambersToFill = 0;
+
         switch (locker.LockerType)
         {
             case LockerType.LargeGun:
@@ -63,6 +67,8 @@ public static class LockerDefaults
                 break;
 
             case LockerType.Misc:
+                locker.MinChambersToFill = 2;
+                locker.MaxChambersToFill = 5;
                 locker.Loot = new List<LockerLoot>
                 {
                     Item(ItemType.KeycardJanitor, 1, 1, 1, 1),

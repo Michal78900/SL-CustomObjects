@@ -19,6 +19,12 @@ public class LockerComponent : SchematicBlock
     [Tooltip("Settings of every chamber.")]
     public List<LockerChamber> ChamberSettings = new List<LockerChamber>();
 
+    [Tooltip("The lowest number of chambers that get items. Set to 0 to fill all of them.")]
+    public int MinChambersToFill;
+
+    [Tooltip("The highest number of chambers that get items.")]
+    public int MaxChambersToFill;
+
     [HideInInspector]
     public LockerType LockerType;
 
@@ -37,6 +43,8 @@ public class LockerComponent : SchematicBlock
         {
             block.Properties.Add("Loot", Loot);
             block.Properties.Add("Chambers", ChamberSettings);
+            block.Properties.Add("MinChambersToFill", MinChambersToFill);
+            block.Properties.Add("MaxChambersToFill", MaxChambersToFill);
         }
 
         base.Compile(block);
@@ -83,13 +91,15 @@ public class LockerComponent : SchematicBlock
         CustomSettings = true;
         ChamberSettings = chamberArray.ToObject<List<LockerChamber>>();
         Loot = properties.TryGetValue("Loot", out object loot) && loot is JArray lootArray ? lootArray.ToObject<List<LockerLoot>>() : new List<LockerLoot>();
+        MinChambersToFill = properties.TryGetValue("MinChambersToFill", out object min) ? Convert.ToInt32(min) : 0;
+        MaxChambersToFill = properties.TryGetValue("MaxChambersToFill", out object max) ? Convert.ToInt32(max) : 0;
         return true;
     }
 
-    [ContextMenu("Load default settings")]
-    public void LoadDefaultSettings()
+    [ContextMenu("Reset to default settings")]
+    public void ResetToDefaultSettings()
     {
-        Undo.RecordObject(this, "Load default locker settings");
+        Undo.RecordObject(this, "Reset locker to default settings");
         LockerDefaults.Load(this);
     }
 
