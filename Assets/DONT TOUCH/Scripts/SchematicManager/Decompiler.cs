@@ -90,7 +90,7 @@ public static class Decompiler
         {
             { _schematicData.RootObjectId, _rootTransform },
         };
-        _animatorControllers = new Dictionary<string, RuntimeAnimatorController>();
+        _animatedObjects = new List<(string, GameObject)>();
 
         System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
         Debug.Log("<color=#FFFF00>Importing schematic...</color>");
@@ -103,7 +103,10 @@ public static class Decompiler
             LinkTeleports();
 
             if (_schematicDirectoryPath != null)
+            {
+                AddAnimators();
                 AddRigidbodies();
+            }
 
             Debug.Log($"<color=#00FF00>Successfully imported <b>{_schematicName}</b> schematic in {stopwatch.ElapsedMilliseconds} ms!</color>");
         }
@@ -142,36 +145,49 @@ public static class Decompiler
 			_objectFromId.Add(block.ObjectId, gameObject.transform);
 		}
 
-		if (_schematicDirectoryPath != null && TryGetAnimatorController(block.AnimatorName, out RuntimeAnimatorController animatorController))
-            gameObject.AddComponent<Animator>().runtimeAnimatorController = animatorController;
+		if (!string.IsNullOrEmpty(block.AnimatorName))
+            _animatedObjects.Add((block.AnimatorName, gameObject));
 
         return gameObject.transform;
     }
 
-    private static bool TryGetAnimatorController(string animatorName, out RuntimeAnimatorController animatorController)
+    // Recovering animations needs the names of all animated children, so this has to be done after creating the blocks.
+    private static void AddAnimators()
     {
-        animatorController = null;
+        foreach (IGrouping<string, GameObject> group in _animatedObjects.GroupBy(x => x.AnimatorName, x => x.GameObject))
+        {
+            string path = Path.Combine(_schematicDirectoryPath, group.Key);
+            if (!File.Exists(path))
+                continue;
 
-        if (string.IsNullOrEmpty(animatorName))
-            return false;
+            RuntimeAnimatorController controller = GetAnimatorController(path, group.ToArray());
+            if (controller == null)
+            {
+                Debug.LogWarning($"The file \"{group.Key}\" has no animator controller. Blocks that use it won't be animated.");
+                continue;
+            }
 
-        // Blocks can share a controller, and its bundle can't be loaded twice.
-        if (_animatorControllers.TryGetValue(animatorName, out animatorController))
-            return animatorController != null;
+            foreach (GameObject gameObject in group)
+                gameObject.AddComponent<Animator>().runtimeAnimatorController = controller;
+        }
+    }
 
-        string path = Path.Combine(_schematicDirectoryPath, animatorName);
-        if (!File.Exists(path))
-            return false;
-
+    private static RuntimeAnimatorController GetAnimatorController(string path, GameObject[] targets)
+    {
         AssetBundle bundle = AssetBundle.LoadFromFile(path);
-        if (bundle != null && !AnimationSource.TryRestore(bundle, _schematicName, out animatorController))
-            animatorController = bundle.LoadAllAssets<RuntimeAnimatorController>().FirstOrDefault();
+        if (bundle == null)
+            return null;
 
-        if (animatorController == null)
-            Debug.LogWarning($"The file \"{animatorName}\" has no animator controller. Blocks that use it won't be animated.");
+        if (AnimationSource.TryRestore(bundle, _schematicName, out RuntimeAnimatorController controller))
+            return controller;
 
-        _animatorControllers.Add(animatorName, animatorController);
-        return animatorController != null;
+        // Nothing to recover, e.g. the file was made from a controller that wasn't saved in the project.
+        RuntimeAnimatorController builtController = bundle.LoadAllAssets<RuntimeAnimatorController>().FirstOrDefault();
+        if (builtController == null)
+            return null;
+
+        string folder = AnimationSource.GetImportFolder(_schematicName, Path.GetFileName(path));
+        return AnimationRecovery.TryRecover(path, folder, targets, out controller) ? controller : builtController;
     }
 
     private static void LinkTeleports()
@@ -213,7 +229,7 @@ public static class Decompiler
         _schematicDirectoryPath = null;
         _schematicData = null;
         _objectFromId = null;
-        _animatorControllers = null;
+        _animatedObjects = null;
         AssetBundle.UnloadAllAssetBundles(false);
     }
 
@@ -222,6 +238,6 @@ public static class Decompiler
     private static string _schematicDirectoryPath;
     private static SchematicObjectDataList _schematicData;
     private static Dictionary<int, Transform> _objectFromId;
-    private static Dictionary<string, RuntimeAnimatorController> _animatorControllers;
+    private static List<(string AnimatorName, GameObject GameObject)> _animatedObjects;
 }
 

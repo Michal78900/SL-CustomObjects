@@ -58,7 +58,7 @@ public static class AnimationSource
 
         if (!canSave)
         {
-            Debug.LogWarning($"Animations of \"{controller.name}\" will work in game, but they won't be editable after importing the schematic. Only clips saved as .anim files can be.");
+            Debug.LogWarning($"Original files of \"{controller.name}\" can't be added to the schematic, because not all of its clips are .anim files. It will work in game, but importing the schematic may not bring back everything.");
             return null;
         }
 
@@ -92,7 +92,7 @@ public static class AnimationSource
         SourceFile controllerFile = data.Files.FirstOrDefault(x => x.Guid == data.ControllerGuid);
         if (controllerFile == null || !data.Files.All(IsValid))
         {
-            Debug.LogWarning($"Animations in the schematic \"{schematicName}\" have invalid source files. They won't be editable.");
+            Debug.LogWarning($"Animations in the schematic \"{schematicName}\" have invalid source files. They will be recovered from the built animation.");
             return false;
         }
 
@@ -106,11 +106,16 @@ public static class AnimationSource
         }
 
         if (filesToWrite.Count > 0)
-            WriteFiles(filesToWrite, $"{ImportFolder}/{schematicName}/{Path.GetFileNameWithoutExtension(controllerFile.Name)}");
+            WriteFiles(filesToWrite, GetImportFolder(schematicName, Path.GetFileNameWithoutExtension(controllerFile.Name)));
 
         controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AssetDatabase.GUIDToAssetPath(controllerFile.Guid));
         return controller != null;
     }
+
+    /// <summary>
+    /// Gets a folder that doesn't exist yet, where animations of an imported schematic can be saved.
+    /// </summary>
+    public static string GetImportFolder(string schematicName, string controllerName) => GetFreePath($"{ImportFolder}/{schematicName}/{controllerName}", string.Empty);
 
     private static bool HasSource(string path) => Extensions.Contains(Path.GetExtension(path));
 
@@ -151,7 +156,6 @@ public static class AnimationSource
 
     private static void WriteFiles(List<SourceFile> files, string folder)
     {
-        folder = GetFreePath(folder, string.Empty);
         Directory.CreateDirectory(folder);
 
         foreach (SourceFile file in files)
