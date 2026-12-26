@@ -122,7 +122,7 @@ public class SchematicManager : EditorWindow
                 }))
             Config.ExportPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
 
-        if (Config != _prevConfig)
+        if (!Config.HasSameSettings(_prevConfig))
         {
             _prevConfig = _prevConfig.CopyProperties(Config);
             File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(Config, Formatting.Indented));
