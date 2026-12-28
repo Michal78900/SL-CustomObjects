@@ -293,53 +293,63 @@ public class SchematicManager : EditorWindow
 
     private void DrawSettings()
     {
-        GUILayout.Label("Output directory", HeaderStyle);
-        string newPath = SchematicImportTab.CleanPath(EditorGUILayout.DelayedTextField(Config.ExportPath, TextFieldStyle, GUILayout.Height(24)));
-        if (newPath.Length > 0)
-            Config.ExportPath = newPath;
+        GUILayout.Label("General", HeaderStyle);
+        DrawOutputDirectory();
 
-        if (!Directory.Exists(Config.ExportPath) && Config.ExportPath != Config.DefaultExportPath)
-            EditorGUILayout.HelpBox($"This directory doesn't exist. Until you create it, schematics are saved in \"{Config.DefaultExportPath}\".", MessageType.Warning);
-
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            if (GUILayout.Button("Change output directory", ButtonStyle, GUILayout.Height(28)))
-            {
-                string path = EditorUtility.OpenFolderPanel("Select output path", Config.ExportPath, "");
-                if (!string.IsNullOrEmpty(path))
-                    Config.ExportPath = path;
-
-                // The dialog interrupts drawing the window.
-                SaveConfig();
-                GUIUtility.ExitGUI();
-            }
-
-            if (GUILayout.Button("Reset output directory", ButtonStyle, GUILayout.Height(28)))
-            {
-                // A text field that is being edited wouldn't show the new path.
-                GUI.FocusControl(null);
-                Config.ExportPath = Config.DefaultExportPath;
-            }
-
-            if (GUILayout.Button("Open", ButtonStyle, GUILayout.Height(28)))
-                OpenDirectory();
-        }
-
-        EditorGUILayout.Space();
-        GUILayout.Label("Compiling", HeaderStyle);
-        Config.OpenDirectoryAfterCompiling = EditorGUILayout.ToggleLeft("Open schematics directory after compiling", Config.OpenDirectoryAfterCompiling, TextStyle, GUILayout.Height(24));
-        Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft("Put compiled schematics directly into .zip archives", Config.ZipCompiledSchematics, TextStyle, GUILayout.Height(24));
-
-        EditorGUILayout.Space();
-        GUILayout.Label("Creating objects", HeaderStyle);
-        Config.HideUnityObjects = EditorGUILayout.ToggleLeft("Show only MER Blocks in the GameObject menu", Config.HideUnityObjects, TextStyle, GUILayout.Height(24));
-        GUILayout.Label("Unity's own objects, like 3D Object > Cube, are not exported.", HintStyle);
+        Config.OpenDirectoryAfterCompiling = DrawToggle(Config.OpenDirectoryAfterCompiling, "Open the directory after exporting", string.Empty);
+        Config.ZipCompiledSchematics = DrawToggle(Config.ZipCompiledSchematics, "Export as .zip", "Saves every schematic as one .zip file instead of a directory.");
+        Config.HideUnityObjects = DrawToggle(Config.HideUnityObjects, "Show only MER Blocks in the GameObject menu", "Hides Unity's own objects, like 3D Object > Cube, because they are not exported.");
 
         EditorGUILayout.Space();
         SchematicServer.DrawSettings();
 
         SaveConfig();
     }
+
+    private void DrawOutputDirectory()
+    {
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            DrawLabel("Output directory", "Exported schematics are saved here. Clear it to use the default directory on the desktop.");
+            string newPath = SchematicImportTab.CleanPath(EditorGUILayout.DelayedTextField(Config.ExportPath, TextFieldStyle, GUILayout.Height(24)));
+
+            if (newPath.Length == 0)
+            {
+                // A text field that is being edited wouldn't show the default path.
+                GUI.FocusControl(null);
+                newPath = Config.DefaultExportPath;
+            }
+
+            Config.ExportPath = newPath;
+
+            if (GUILayout.Button("Browse", ButtonStyle, GUILayout.Width(80), GUILayout.Height(24)))
+            {
+                string path = EditorUtility.OpenFolderPanel("Select output directory", Config.ExportPath, "");
+                if (!string.IsNullOrEmpty(path))
+                {
+                    GUI.FocusControl(null);
+                    Config.ExportPath = path;
+                }
+
+                // The dialog interrupts drawing the window.
+                SaveConfig();
+                GUIUtility.ExitGUI();
+            }
+
+            if (GUILayout.Button("Open", ButtonStyle, GUILayout.Width(60), GUILayout.Height(24)))
+                OpenDirectory();
+        }
+
+        if (!Directory.Exists(Config.ExportPath) && Config.ExportPath != Config.DefaultExportPath)
+            EditorGUILayout.HelpBox($"This directory doesn't exist. Until you create it, schematics are saved in \"{Config.DefaultExportPath}\".", MessageType.Warning);
+    }
+
+    public static bool DrawToggle(bool value, string text, string tooltip) =>
+        EditorGUILayout.ToggleLeft(new GUIContent(text, tooltip), value, TextStyle, GUILayout.Height(24));
+
+    // Shows the name of a field on its left side.
+    public static void DrawLabel(string text, string tooltip) =>
+        GUILayout.Label(new GUIContent(text, tooltip), TextStyle, GUILayout.Width(LabelWidth), GUILayout.Height(24));
 
     private void SaveConfig()
     {
@@ -355,7 +365,7 @@ public class SchematicManager : EditorWindow
     }
 
     // The default text of the editor is too small for a list.
-    public static GUIStyle HeaderStyle => _headerStyle ??= new GUIStyle(EditorStyles.boldLabel) { fontSize = 16 };
+    public static GUIStyle HeaderStyle => _headerStyle ??= new GUIStyle(EditorStyles.boldLabel) { fontSize = 16, alignment = TextAnchor.MiddleLeft };
 
     public static GUIStyle TextStyle => _textStyle ??= new GUIStyle(EditorStyles.label) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
 
@@ -377,6 +387,8 @@ public class SchematicManager : EditorWindow
         richText = true,
         normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.6f, 0.6f, 0.6f) : new Color(0.35f, 0.35f, 0.35f) },
     };
+
+    public static GUIStyle OneLineHintStyle => _oneLineHintStyle ??= new GUIStyle(HintStyle) { wordWrap = false, richText = false, clipping = TextClipping.Clip };
 
     public static GUIStyle ProblemStyle => _problemStyle ??= new GUIStyle(WrappedTextStyle) { richText = true };
 
@@ -408,11 +420,13 @@ public class SchematicManager : EditorWindow
         }
     }
 
+    public const float LabelWidth = 120f;
     private const string UploadKey = "SchematicManager.UploadAfterCompiling";
     private static GUIStyle _headerStyle;
     private static GUIStyle _textStyle;
     private static GUIStyle _wrappedTextStyle;
     private static GUIStyle _hintStyle;
+    private static GUIStyle _oneLineHintStyle;
     private static GUIStyle _problemStyle;
     private static GUIStyle _cellStyle;
     private static GUIStyle _columnHeaderStyle;

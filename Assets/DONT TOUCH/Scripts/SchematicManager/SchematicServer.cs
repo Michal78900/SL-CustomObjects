@@ -18,7 +18,6 @@ public static class SchematicServer
     private const string KeyPrefix = "SchematicManager.Sftp.";
     private const string DialogTitle = "Schematic server";
     private const int DefaultPort = 22;
-    private const float LabelWidth = 110f;
     private static string _directory;
 
     // These settings are kept outside of the project, so they aren't shared together with it.
@@ -47,10 +46,25 @@ public static class SchematicServer
     }
 
     // Only the path is saved, the key stays where it is.
-    private static string PrivateKeyPath
+    private static string SavedKeyPath
     {
         get => EditorPrefs.GetString($"{KeyPrefix}PrivateKey");
         set => EditorPrefs.SetString($"{KeyPrefix}PrivateKey", value);
+    }
+
+    // The path was enough to use the key before this option existed.
+    private static bool UsesPrivateKey
+    {
+        get => EditorPrefs.GetBool($"{KeyPrefix}UsesPrivateKey", SavedKeyPath.Length > 0);
+        set => EditorPrefs.SetBool($"{KeyPrefix}UsesPrivateKey", value);
+    }
+
+    private static string PrivateKeyPath => UsesPrivateKey ? SavedKeyPath : string.Empty;
+
+    private static bool IsExpanded
+    {
+        get => EditorPrefs.GetBool($"{KeyPrefix}IsExpanded");
+        set => EditorPrefs.SetBool($"{KeyPrefix}IsExpanded", value);
     }
 
     // It's never saved on the disk and is forgotten when Unity is closed.
@@ -71,10 +85,11 @@ public static class SchematicServer
 
     public static void DrawSettings()
     {
-        GUILayout.Label("Server (SFTP)", SchematicManager.HeaderStyle);
-        GUILayout.Label("Upload schematics straight to your server and import them back. The details are in the panel of your hosting.", SchematicManager.WrappedTextStyle);
+        DrawHeader();
+        if (!IsExpanded)
+            return;
 
-        string host = DrawField("Address", Host);
+        string host = DrawField("Address", "You can find it in the panel of your hosting, together with the port and the username.", Host);
         if (host != Host)
         {
             string previousHost = Host;
@@ -85,19 +100,26 @@ public static class SchematicServer
                 RemoteDirectory = string.Empty;
         }
 
-        if (int.TryParse(DrawField("Port", Port.ToString()), out int port) && port is > 0 and <= 65535 && port != Port)
+        if (int.TryParse(DrawField("Port", string.Empty, Port.ToString()), out int port) && port is > 0 and <= 65535 && port != Port)
             Port = port;
 
-        string username = DrawField("Username", Username);
+        string username = DrawField("Username", string.Empty, Username);
         if (username != Username)
             Username = username;
 
-        DrawPrivateKey();
-        DrawHint("Optional. Leave empty to log in with a password.");
+        bool usesPrivateKey = SchematicManager.DrawToggle(UsesPrivateKey, "Use a key instead of a password", "Logs in with a private SSH key. The public key has to be added on the server.");
+        if (usesPrivateKey != UsesPrivateKey)
+        {
+            GUI.FocusControl(null);
+            UsesPrivateKey = usesPrivateKey;
+        }
+
+        if (usesPrivateKey)
+            DrawPrivateKey();
 
         using (new EditorGUILayout.HorizontalScope())
         {
-            DrawLabel(PrivateKeyPath.Length == 0 ? "Password" : "Key password");
+            SchematicManager.DrawLabel(usesPrivateKey ? "Key password" : "Password", usesPrivateKey ? "Leave it empty if the key has no password." : string.Empty);
             EditorGUI.BeginChangeCheck();
             string password = EditorGUILayout.PasswordField(Password, SchematicManager.TextFieldStyle, GUILayout.Height(24));
             if (EditorGUI.EndChangeCheck())
@@ -106,11 +128,10 @@ public static class SchematicServer
 
         DrawHint("<b>The password is not saved</b>. Enter it again after restarting Unity.");
 
-        string directory = DrawField("Directory", RemoteDirectory);
+        string directory = DrawField("Directory", "Where schematics are on the server. Leave it empty to find MER/Schematics automatically.", RemoteDirectory);
         if (directory != RemoteDirectory)
             RemoteDirectory = directory.Replace('\\', '/');
 
-        DrawHint("Leave empty to find MER/Schematics automatically.");
         EditorGUILayout.Space();
 
         using (new EditorGUI.DisabledScope(!IsConfigured))
@@ -118,6 +139,33 @@ public static class SchematicServer
             if (GUILayout.Button("Test connection", SchematicManager.ButtonStyle, GUILayout.Height(28)))
                 EditorApplication.delayCall += TestConnection;
         }
+    }
+
+    // The settings are hidden under it until they are needed.
+    private static void DrawHeader()
+    {
+        Rect rect = GUILayoutUtility.GetRect(0f, 28f, GUILayout.ExpandWidth(true));
+        EditorGUIUtility.AddCursorRect(rect, MouseCursor.Link);
+
+        if (GUI.Button(rect, new GUIContent(string.Empty, "Upload schematics straight to your server and import them back."), GUIStyle.none))
+        {
+            GUI.FocusControl(null);
+            IsExpanded = !IsExpanded;
+        }
+
+        if (Event.current.type == EventType.Repaint)
+            EditorStyles.foldout.Draw(new Rect(rect.x + 3f, rect.y + 6f, 16f, 16f), false, false, IsExpanded, false);
+
+        GUIContent title = new("Server (SFTP)");
+        Rect titleRect = new(rect.x + 18f, rect.y, SchematicManager.HeaderStyle.CalcSize(title).x, rect.height);
+        GUI.Label(titleRect, title, SchematicManager.HeaderStyle);
+
+        // The fields below show the same.
+        if (IsExpanded)
+            return;
+
+        Rect addressRect = Rect.MinMaxRect(titleRect.xMax + 12f, rect.y, rect.xMax, rect.yMax);
+        GUI.Label(addressRect, IsConfigured ? Address : "Not set up", SchematicManager.OneLineHintStyle);
     }
 
     /// <summary>
@@ -221,6 +269,12 @@ public static class SchematicServer
     /// <returns>The result of the action, or null if it failed or was cancelled.</returns>
     private static T Run<T>(Func<SftpConnection, T> action) where T : class
     {
+        if (UsesPrivateKey && PrivateKeyPath.Length == 0)
+        {
+            EditorUtility.DisplayDialog(DialogTitle, "Choose the private key in SchematicManager > Settings, or turn off logging in with a key.", "OK");
+            return null;
+        }
+
         if (Password.Length == 0 && PrivateKeyPath.Length == 0)
         {
             EditorUtility.DisplayDialog(DialogTitle, "Enter the password in SchematicManager > Settings. It's forgotten every time Unity is closed.", "OK");
@@ -311,15 +365,15 @@ public static class SchematicServer
     {
         using (new EditorGUILayout.HorizontalScope())
         {
-            DrawLabel("Private key");
+            SchematicManager.DrawLabel("Private key", "Only the path is saved, the key stays where it is.");
             string path = SchematicImportTab.CleanPath(EditorGUILayout.DelayedTextField(PrivateKeyPath, SchematicManager.TextFieldStyle, GUILayout.Height(24)));
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
             if (path.StartsWith("~/"))
                 path = Path.Combine(home, path.Substring(2));
 
-            if (path != PrivateKeyPath)
-                PrivateKeyPath = path;
+            if (path != SavedKeyPath)
+                SavedKeyPath = path;
 
             if (!GUILayout.Button("Browse", SchematicManager.ButtonStyle, GUILayout.Width(80), GUILayout.Height(24)))
                 return;
@@ -328,7 +382,7 @@ public static class SchematicServer
             if (!string.IsNullOrEmpty(selected))
             {
                 GUI.FocusControl(null);
-                PrivateKeyPath = selected;
+                SavedKeyPath = selected;
             }
 
             // The dialog interrupts drawing the window.
@@ -357,23 +411,21 @@ public static class SchematicServer
             Username = Uri.UnescapeDataString(uri.UserInfo.Split(':')[0]);
     }
 
-    private static string DrawField(string label, string value)
+    private static string DrawField(string label, string tooltip, string value)
     {
         using (new EditorGUILayout.HorizontalScope())
         {
-            DrawLabel(label);
+            SchematicManager.DrawLabel(label, tooltip);
             return EditorGUILayout.DelayedTextField(value, SchematicManager.TextFieldStyle, GUILayout.Height(24)).Trim();
         }
     }
-
-    private static void DrawLabel(string text) => GUILayout.Label(text, SchematicManager.TextStyle, GUILayout.Width(LabelWidth), GUILayout.Height(24));
 
     // Shows a short description under a field.
     private static void DrawHint(string text)
     {
         using (new EditorGUILayout.HorizontalScope())
         {
-            GUILayout.Space(LabelWidth + 6f);
+            GUILayout.Space(SchematicManager.LabelWidth + 6f);
             GUILayout.Label(text, SchematicManager.HintStyle);
         }
 

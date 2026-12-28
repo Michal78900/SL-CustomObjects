@@ -91,6 +91,7 @@ public class SchematicList
         if (found.Count == 0)
         {
             EditorGUILayout.HelpBox("No schematic has this name.", MessageType.Info);
+            GUILayout.FlexibleSpace();
             return null;
         }
 
@@ -162,6 +163,7 @@ public class SchematicList
         EditorGUI.BeginChangeCheck();
         bool isOn = EditorGUI.Toggle(GetCheckboxRect(row), count == Entries.Count);
         EditorGUI.showMixedValue = false;
+        DrawCheckboxTooltip(row);
 
         if (EditorGUI.EndChangeCheck())
             SetExportWithAll(isOn, Entries.Select(x => x.Schematic).ToArray());
@@ -180,6 +182,7 @@ public class SchematicList
         {
             EditorGUI.BeginChangeCheck();
             bool isOn = EditorGUI.Toggle(GetCheckboxRect(row), entry.Schematic.ExportWithAll);
+            DrawCheckboxTooltip(row);
             if (EditorGUI.EndChangeCheck())
                 SetExportWithAll(isOn, entry.Schematic);
         }
@@ -236,6 +239,10 @@ public class SchematicList
             _ => new Rect(row.xMax - dateWidth, row.y, dateWidth, row.height),
         };
     }
+
+    // Checkboxes without a label can't have their own tooltip.
+    private static void DrawCheckboxTooltip(Rect row) =>
+        GUI.Label(GetCheckboxRect(row), new GUIContent(string.Empty, "F6 and the button below export only checked schematics."));
 
     private static Rect GetCheckboxRect(Rect row) => new(row.x + 6f, row.y, CheckboxWidth - 6f, row.height);
 }

@@ -11,6 +11,8 @@ using UnityEngine;
 /// </summary>
 public class SchematicImportTab
 {
+    private const string ImportTooltip = "Double-click to import this schematic.";
+
     // Reading big files takes a while, so do it again only when they change.
     private static readonly Dictionary<string, (DateTime Date, int Count)> BlockCounts = new();
 
@@ -53,23 +55,24 @@ public class SchematicImportTab
     }
 
     private static SchematicList.Entry CreateEntry(string name, string path, int? blockCount, DateTime date) =>
-        new() { Id = path, Name = name, Tooltip = path, BlockCount = blockCount, Date = date };
+        new() { Id = path, Name = name, Tooltip = $"{path}\n\n{ImportTooltip}", BlockCount = blockCount, Date = date };
 
     public void Draw()
     {
+        DrawList();
         DrawPathField();
         EditorGUILayout.Space();
-        DrawList();
         HandleDrop();
     }
 
     private void DrawPathField()
     {
-        GUILayout.Label("From a file", SchematicManager.HeaderStyle);
-
         using (new EditorGUILayout.HorizontalScope())
         {
             _path = EditorGUILayout.TextField(_path, SchematicManager.TextFieldStyle, GUILayout.Height(24));
+
+            if (_path.Length == 0)
+                GUI.Label(GUILayoutUtility.GetLastRect(), new GUIContent("Paste a path or drop a file here", "A schematic folder, .zip or .json."), SchematicManager.OneLineHintStyle);
 
             using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(_path)))
             {
@@ -77,20 +80,14 @@ public class SchematicImportTab
                     Import(CleanPath(_path));
             }
         }
-
-        GUILayout.Label("Paste a path to a schematic folder, .zip or .json, or drop it on this window.", SchematicManager.WrappedTextStyle);
     }
 
     private void DrawList()
     {
-        GUILayout.Label("Exported schematics", SchematicManager.HeaderStyle);
-
         if (SchematicServer.IsConfigured)
             DrawSource();
         else
             _isServerVisible = false;
-
-        GUILayout.Label("Double-click a schematic to import it, or select it and use the button below.", SchematicManager.WrappedTextStyle);
 
         using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
         {
@@ -108,6 +105,7 @@ public class SchematicImportTab
         if (_isServerVisible && _loadedServer != SchematicServer.Address)
         {
             EditorGUILayout.HelpBox($"Click Refresh to connect to {SchematicServer.Address}.", MessageType.Info);
+            GUILayout.FlexibleSpace();
             return;
         }
 
@@ -115,6 +113,7 @@ public class SchematicImportTab
         if (list.Entries.Count == 0)
         {
             EditorGUILayout.HelpBox($"There are no schematics {(_isServerVisible ? "on the server" : $"in \"{SchematicManager.Config.ExportPath}\"")}.", MessageType.Info);
+            GUILayout.FlexibleSpace();
             return;
         }
 
@@ -129,8 +128,6 @@ public class SchematicImportTab
                     Import(selected.Id);
             }
         }
-
-        EditorGUILayout.Space();
     }
 
     private void DrawSource()
@@ -155,7 +152,7 @@ public class SchematicImportTab
         if (schematics == null)
             return;
 
-        _serverList.SetEntries(schematics.Select(x => new SchematicList.Entry { Id = x.FileName, Name = x.FileName, Tooltip = x.FileName, Date = x.Date }));
+        _serverList.SetEntries(schematics.Select(x => new SchematicList.Entry { Id = x.FileName, Name = x.FileName, Tooltip = ImportTooltip, Date = x.Date }));
         _loadedServer = SchematicServer.Address;
     }
 

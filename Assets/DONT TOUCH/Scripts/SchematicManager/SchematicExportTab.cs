@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 public class SchematicExportTab
 {
     private const int MaxVisibleProblems = 4;
+    private const string ExportTooltip = "Double-click to export only this schematic.";
 
     private readonly SchematicList _list;
     private List<SchematicProblem> _problems = new();
@@ -49,7 +50,7 @@ public class SchematicExportTab
         {
             Id = schematic.GetInstanceID().ToString(),
             Name = schematic.name,
-            Tooltip = problem?.Text ?? "Double-click to export only this schematic.",
+            Tooltip = problem == null ? ExportTooltip : $"{problem.Text}\n\n{ExportTooltip}",
             Icon = problem == null ? null : GetIcon(problem),
             BlockCount = schematic.GetComponentsInChildren<SchematicBlock>().Count(x => x != schematic && !x.CompareTag("EditorOnly")),
             Date = GetLastExport(schematic.name),
@@ -71,35 +72,37 @@ public class SchematicExportTab
             return;
         }
 
-        GUILayout.Label("Double-click a schematic to export only that one. Uncheck the ones that F6 should skip.", SchematicManager.WrappedTextStyle);
         _list.Draw();
         DrawProblems();
         DrawUploadHint();
 
+        DrawButtons();
+        EditorGUILayout.Space();
+    }
+
+    private void DrawButtons()
+    {
         int count = _list.Entries.Count(x => x.Schematic.ExportWithAll);
+
         using (new EditorGUILayout.HorizontalScope())
         {
             using (new EditorGUI.DisabledScope(count == 0))
             {
-                string text = count == 0 ? "Check a schematic to export" : $"Export <b>{count}</b> {(count == 1 ? "schematic" : "schematics")} (F6)";
+                string text = count == 0 ? "Nothing is checked" : $"Export <b>{count}</b> {(count == 1 ? "schematic" : "schematics")} (F6)";
                 if (GUILayout.Button(text, SchematicManager.ButtonStyle, GUILayout.Height(34)))
                     EditorApplication.delayCall += SchematicManager.CompileAllButton;
+
+                if (SchematicServer.IsConfigured)
+                {
+                    GUIContent upload = new("Export and upload", $"Exports the checked schematics and uploads them to {SchematicServer.Address}.");
+                    if (GUILayout.Button(upload, SchematicManager.ButtonStyle, GUILayout.Height(34), GUILayout.Width(140)))
+                        EditorApplication.delayCall += SchematicManager.CompileAllAndUpload;
+                }
             }
 
-            if (GUILayout.Button("Open directory", SchematicManager.ButtonStyle, GUILayout.Height(34), GUILayout.Width(130)))
+            if (GUILayout.Button("Open directory", SchematicManager.ButtonStyle, GUILayout.Height(34), GUILayout.Width(120)))
                 SchematicManager.OpenDirectory();
         }
-
-        if (SchematicServer.IsConfigured)
-        {
-            using (new EditorGUI.DisabledScope(count == 0))
-            {
-                if (GUILayout.Button("Export and upload to the server", SchematicManager.ButtonStyle, GUILayout.Height(34)))
-                    EditorApplication.delayCall += SchematicManager.CompileAllAndUpload;
-            }
-        }
-
-        EditorGUILayout.Space();
     }
 
     private void DrawProblems()
