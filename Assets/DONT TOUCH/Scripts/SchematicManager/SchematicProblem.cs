@@ -57,6 +57,7 @@ public class SchematicProblem
 
             FindInTeleports(schematic, blocks.OfType<TeleportComponent>(), problems);
             FindInAnimators(schematic, blocks, problems);
+            FindInSpeakers(schematic, blocks.OfType<SpeakerComponent>(), problems);
         }
 
         return problems;
@@ -120,5 +121,30 @@ public class SchematicProblem
 
         if (size > BigAnimationSize)
             problems.Add(new SchematicProblem(schematic, schematic, false, $"The animations are very big ({size / 1024 / 1024} MB). Unity may stop responding for a long time when you export or import them."));
+    }
+
+    private static void FindInSpeakers(Schematic schematic, IEnumerable<SpeakerComponent> speakers, List<SchematicProblem> problems)
+    {
+        Dictionary<string, AudioClip> clipFromFileName = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (SpeakerComponent speaker in speakers)
+        {
+            AudioClip clip = speaker.Clip;
+            if (clip == null)
+            {
+                problems.Add(new SchematicProblem(schematic, speaker, false, $"The speaker \"{speaker.name}\" has no sound. Set the AudioClip of its Audio Source."));
+                continue;
+            }
+
+            string fileName = AudioFiles.GetName(clip);
+            if (!AudioFiles.IsSupported(fileName))
+            {
+                problems.Add(new SchematicProblem(schematic, speaker, true, $"MER can't play the sound \"{clip.name}\" of the speaker \"{speaker.name}\". Use a .wav, .ogg or .mp3 file from the project."));
+                continue;
+            }
+
+            if (!clipFromFileName.TryAdd(fileName, clip) && clipFromFileName[fileName] != clip)
+                problems.Add(new SchematicProblem(schematic, speaker, true, $"There are two different sounds with the file name \"{fileName}\", and one would replace the other. Rename one of them."));
+        }
     }
 }

@@ -28,6 +28,7 @@ public static class Decompiler
             Dict.Add(BlockType.Interactable, gameObject.AddComponent<InteractableComponent>());
             Dict.Add(BlockType.Waypoint, gameObject.AddComponent<WaypointComponent>());
             Dict.Add(BlockType.Door, gameObject.AddComponent<DoorComponent>());
+            Dict.Add(BlockType.Speaker, gameObject.AddComponent<SpeakerComponent>());
 
             return this;
 		}
@@ -83,7 +84,7 @@ public static class Decompiler
                 return ImportZip(path, importedNames);
 
             case ".json":
-                // Animations and rigidbodies are in the other files of the schematic's folder.
+                // Animations, rigidbodies and sounds are in the other files of the schematic's folder.
                 string directory = Path.GetDirectoryName(Path.GetFullPath(path));
                 return ImportJson(path, Path.GetFileName(directory) == Path.GetFileNameWithoutExtension(path) ? directory : null, importedNames);
 
@@ -135,7 +136,7 @@ public static class Decompiler
     }
 
     /// <param name="jsonFilePath">The file with the blocks.</param>
-    /// <param name="directoryPath">The folder with animations and rigidbodies, or null to import only the blocks.</param>
+    /// <param name="directoryPath">The folder with animations, rigidbodies and sounds, or null to import only the blocks.</param>
     /// <param name="importedNames">The name of the schematic is added here if it was imported.</param>
     private static bool ImportJson(string jsonFilePath, string directoryPath, List<string> importedNames = null)
     {
@@ -178,6 +179,7 @@ public static class Decompiler
             {
                 AddAnimators();
                 AddRigidbodies();
+                AddSounds();
             }
 
             Selection.activeTransform = _rootTransform;
@@ -292,6 +294,15 @@ public static class Decompiler
             rigidbody.useGravity = dict.Value.UseGravity;
             rigidbody.constraints = dict.Value.Constraints;
             rigidbody.mass = dict.Value.Mass;
+        }
+    }
+
+    private static void AddSounds()
+    {
+        foreach (SchematicBlockData block in _schematicData.Blocks)
+        {
+            if (block.BlockType == BlockType.Speaker && block.Properties.TryGetValue("AudioFile", out object audioFile))
+                _objectFromId[block.ObjectId].GetComponent<AudioSource>().clip = AudioFiles.Import(_schematicDirectoryPath, _schematicName, audioFile.ToString());
         }
     }
 

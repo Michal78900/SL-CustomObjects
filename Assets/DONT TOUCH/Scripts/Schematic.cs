@@ -61,6 +61,9 @@ public class Schematic : SchematicBlock
             if (block is PrimitiveComponent primitive && animatedPrimitives.Contains(primitive))
                 data.Properties.Add("Animated", true);
 
+            if (block is SpeakerComponent speaker && speaker.Clip != null)
+                AudioFiles.Export(speaker.Clip, schematicDirectoryPath);
+
             if (block.TryGetComponent(out Animator animator) && animator.runtimeAnimatorController != null)
             {
                 RuntimeAnimatorController runtimeAnimatorController = animator.runtimeAnimatorController;

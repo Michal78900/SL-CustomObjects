@@ -172,7 +172,10 @@ public static class AnimationSource
         Debug.Log($"Animations restored in {folder}");
     }
 
-    private static string GetFreePath(string path, string extension)
+    /// <summary>
+    /// Adds a number to the name if a file or folder with this name already exists.
+    /// </summary>
+    public static string GetFreePath(string path, string extension)
     {
         string result = path + extension;
         for (int i = 1; File.Exists(result) || Directory.Exists(result); i++)

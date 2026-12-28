@@ -180,6 +180,9 @@ public class RightClickMenuExtended
 	[MenuItem("GameObject/🛠️ MER Blocks/Waypoint", false, -1)]
 	private static void CreateWaypoint(MenuCommand menuCommand) => CreateBlock(menuCommand, "Assets/Resources/Blocks/Waypoint.prefab");
 
+	[MenuItem("GameObject/🛠️ MER Blocks/Speaker", false, -1)]
+	private static void CreateSpeaker(MenuCommand menuCommand) => PlaceBlock(menuCommand, SpeakerComponent.Create().gameObject);
+
 	private static void CreateBlock(MenuCommand menuCommand, string prefabPath)
 	{
 		GameObject instance = SchematicBlock.Create<GameObject>(prefabPath);
