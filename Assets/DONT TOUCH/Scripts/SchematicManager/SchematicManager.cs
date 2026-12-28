@@ -120,12 +120,25 @@ public class SchematicManager : EditorWindow
     public static List<string> Compile(params Schematic[] schematics)
     {
         List<string> names = new();
+        List<SchematicProblem> problems = SchematicProblem.Find(schematics);
+
+        foreach (SchematicProblem problem in problems)
+        {
+            if (problem.IsError)
+                Debug.LogError($"<color=red><b>{problem.Schematic.name}</b> was not exported! {problem.Text}</color>", problem.Source);
+            else
+                Debug.LogWarning($"<b>{problem.Schematic.name}</b>: {problem.Text}", problem.Source);
+        }
+
         foreach (Schematic schematic in schematics)
         {
+            if (problems.Any(x => x.IsError && x.Schematic == schematic))
+                continue;
+
             try
             {
-                if (schematic.CompileSchematic())
-                    names.Add(schematic.name);
+                schematic.CompileSchematic();
+                names.Add(schematic.name);
             }
             catch (Exception exception)
             {
@@ -190,15 +203,28 @@ public class SchematicManager : EditorWindow
     {
         _exportTab = new SchematicExportTab(this);
         _importTab = new SchematicImportTab(this);
+        ObjectChangeEvents.changesPublished += OnObjectsChanged;
         Refresh();
     }
+
+    private void OnDisable() => ObjectChangeEvents.changesPublished -= OnObjectsChanged;
 
     // The files can change when the user is in another window.
     private void OnFocus() => Refresh();
 
-    private void OnHierarchyChange()
+    private void OnHierarchyChange() => _isSceneChanged = true;
+
+    // It's also called when a property changes in the Inspector.
+    private void OnObjectsChanged(ref ObjectChangeEventStream stream) => _isSceneChanged = true;
+
+    // Dragging an object changes it all the time, and this is called only 10 times per second.
+    private void OnInspectorUpdate()
     {
-        _exportTab?.Refresh();
+        if (!_isSceneChanged || _tab != Tab.Export)
+            return;
+
+        _isSceneChanged = false;
+        _exportTab.Refresh();
         Repaint();
     }
 
@@ -340,6 +366,8 @@ public class SchematicManager : EditorWindow
         normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.6f, 0.6f, 0.6f) : new Color(0.35f, 0.35f, 0.35f) },
     };
 
+    public static GUIStyle ProblemStyle => _problemStyle ??= new GUIStyle(WrappedTextStyle) { richText = true };
+
     public static GUIStyle TextFieldStyle => _textFieldStyle ??= new GUIStyle(EditorStyles.textField) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
 
     public static GUIStyle ButtonStyle => _buttonStyle ??= new GUIStyle(GUI.skin.button) { fontSize = 14, richText = true };
@@ -373,6 +401,7 @@ public class SchematicManager : EditorWindow
     private static GUIStyle _textStyle;
     private static GUIStyle _wrappedTextStyle;
     private static GUIStyle _hintStyle;
+    private static GUIStyle _problemStyle;
     private static GUIStyle _cellStyle;
     private static GUIStyle _columnHeaderStyle;
     private static GUIStyle _textFieldStyle;
@@ -385,6 +414,7 @@ public class SchematicManager : EditorWindow
 
     [SerializeField] private Tab _tab;
     private Vector2 _settingsScroll;
+    private bool _isSceneChanged;
     private SchematicExportTab _exportTab;
     private SchematicImportTab _importTab;
 }

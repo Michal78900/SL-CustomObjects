@@ -17,15 +17,10 @@ public class Schematic : SchematicBlock
 
     /// <summary>
     /// Exports the schematic to the output directory. The previous version is replaced only if everything succeeds.
+    /// It doesn't look for problems, so use <see cref="SchematicManager.Compile"/> instead.
     /// </summary>
-    /// <returns>False if the schematic can't be exported. The reason is in the console.</returns>
-    public bool CompileSchematic()
+    public void CompileSchematic()
     {
-        ValidateTeleportIds();
-
-        if (!ValidateAnimators())
-            return false;
-
         string temporaryPath = Path.GetFullPath(FileUtil.GetUniqueTempPathInProject());
         string schematicDirectoryPath = Path.Combine(temporaryPath, name);
         Directory.CreateDirectory(schematicDirectoryPath);
@@ -41,7 +36,6 @@ public class Schematic : SchematicBlock
         }
 
         Debug.Log($"<color=#00FF00><b>{name}</b> has been successfully compiled!</color>");
-        return true;
     }
 
     private void CreateFiles(string schematicDirectoryPath)
@@ -134,41 +128,6 @@ public class Schematic : SchematicBlock
     public override void Compile(SchematicBlockData block)
     {
         // Not supported yet.
-    }
-
-    private bool ValidateAnimators()
-    {
-        foreach (SchematicBlock block in GetComponentsInChildren<SchematicBlock>())
-        {
-            if (block.CompareTag("EditorOnly") || block == this || !block.TryGetComponent(out Animator animator))
-                continue;
-
-            RuntimeAnimatorController controller = animator.runtimeAnimatorController;
-            if (controller == null || AssetDatabase.Contains(controller))
-                continue;
-
-            Debug.LogError($"<color=red><b>{name}</b> was not compiled! The controller \"{controller.name}\" on \"{block.name}\" is not saved in the project, " +
-                           "because it was imported from a schematic without editable animations. Assign a controller from the project or remove the Animator.</color>", block);
-            return false;
-        }
-
-        return true;
-    }
-
-    private void ValidateTeleportIds()
-    {
-        Dictionary<string, TeleportComponent> seen = new();
-
-        foreach (TeleportComponent teleport in GetComponentsInChildren<TeleportComponent>())
-        {
-            if (teleport.CompareTag("EditorOnly"))
-                continue;
-
-            if (seen.TryGetValue(teleport.Id, out TeleportComponent other))
-                throw new Exception($"Teleports {other.name} and {teleport.name} have the same Id ({teleport.Id}). Use \"Regenerate Id\" on one of them.");
-
-            seen.Add(teleport.Id, teleport);
-        }
     }
 
     private void SaveOutput(string schematicDirectoryPath)

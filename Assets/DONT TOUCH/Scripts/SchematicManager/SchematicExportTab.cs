@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -10,7 +11,10 @@ using Object = UnityEngine.Object;
 /// </summary>
 public class SchematicExportTab
 {
+    private const int MaxVisibleProblems = 4;
+
     private readonly SchematicList _list;
+    private List<SchematicProblem> _problems = new();
 
     public SchematicExportTab(EditorWindow window)
     {
@@ -26,20 +30,37 @@ public class SchematicExportTab
         _list.DoubleClicked += entry => EditorApplication.delayCall += () => SchematicManager.Compile(entry.Schematic);
     }
 
-    public void Refresh() => _list.SetEntries(Object.FindObjectsOfType<Schematic>().Select(x => new SchematicList.Entry
+    public void Refresh()
     {
-        Id = x.GetInstanceID().ToString(),
-        Name = x.name,
-        Tooltip = "Double-click to export only this schematic.",
-        BlockCount = x.GetComponentsInChildren<SchematicBlock>().Count(y => y != x && !y.CompareTag("EditorOnly")),
-        Date = GetLastExport(x.name),
-        Schematic = x,
-    }));
+        Schematic[] schematics = Object.FindObjectsOfType<Schematic>();
+        _problems = SchematicProblem.Find(schematics.Where(x => x.ExportWithAll).ToArray())
+            .OrderByDescending(x => x.IsError)
+            .ToList();
+
+        _list.SetEntries(schematics.Select(CreateEntry));
+    }
+
+    private SchematicList.Entry CreateEntry(Schematic schematic)
+    {
+        // Errors are first, so they are more important than warnings.
+        SchematicProblem problem = _problems.Find(x => x.Schematic == schematic);
+
+        return new SchematicList.Entry
+        {
+            Id = schematic.GetInstanceID().ToString(),
+            Name = schematic.name,
+            Tooltip = problem?.Text ?? "Double-click to export only this schematic.",
+            Icon = problem == null ? null : GetIcon(problem),
+            BlockCount = schematic.GetComponentsInChildren<SchematicBlock>().Count(x => x != schematic && !x.CompareTag("EditorOnly")),
+            Date = GetLastExport(schematic.name),
+            Schematic = schematic,
+        };
+    }
 
     public void Draw()
     {
         // Objects can be removed before the window knows that the scene has changed.
-        if (_list.Entries.Any(x => x.Schematic == null))
+        if (_list.Entries.Any(x => x.Schematic == null) || _problems.Any(x => x.Schematic == null))
             Refresh();
 
         GUILayout.Label("Schematics in the scene", SchematicManager.HeaderStyle);
@@ -52,6 +73,7 @@ public class SchematicExportTab
 
         GUILayout.Label("Double-click a schematic to export only that one. Uncheck the ones that F6 should skip.", SchematicManager.WrappedTextStyle);
         _list.Draw();
+        DrawProblems();
         DrawUploadHint();
 
         int count = _list.Entries.Count(x => x.Schematic.ExportWithAll);
@@ -79,6 +101,28 @@ public class SchematicExportTab
 
         EditorGUILayout.Space();
     }
+
+    private void DrawProblems()
+    {
+        foreach (SchematicProblem problem in _problems.Take(MaxVisibleProblems))
+        {
+            GUIContent content = new($"<b>{problem.Schematic.name}</b>: {problem.Text}", GetIcon(problem), "Click to select the object.");
+            bool isClicked = GUILayout.Button(content, SchematicManager.ProblemStyle);
+            EditorGUIUtility.AddCursorRect(GUILayoutUtility.GetLastRect(), MouseCursor.Link);
+
+            if (!isClicked || problem.Source == null)
+                continue;
+
+            Selection.activeObject = problem.Source is Component component ? component.gameObject : problem.Source;
+            EditorGUIUtility.PingObject(Selection.activeObject);
+        }
+
+        if (_problems.Count > MaxVisibleProblems)
+            GUILayout.Label($"...and {_problems.Count - MaxVisibleProblems} more.", SchematicManager.TextStyle);
+    }
+
+    private static Texture GetIcon(SchematicProblem problem) =>
+        EditorGUIUtility.IconContent(problem.IsError ? "console.erroricon.sml" : "console.warnicon.sml").image;
 
     private static void DrawUploadHint()
     {

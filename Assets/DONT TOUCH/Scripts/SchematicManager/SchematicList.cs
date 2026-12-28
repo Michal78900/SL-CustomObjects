@@ -21,6 +21,7 @@ public class SchematicList
         public string Tooltip;
         public int? BlockCount;
         public DateTime? Date;
+        public Texture Icon;
 
         /// <summary>
         /// The object in the scene. Entries that have it can be turned on and off.
@@ -178,7 +179,7 @@ public class SchematicList
         }
 
         string date = entry.Date?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? _noDateText;
-        GUI.Label(GetColumnRect(row, Column.Name), new GUIContent(entry.Name, entry.Tooltip), SchematicManager.CellStyle);
+        GUI.Label(GetColumnRect(row, Column.Name), new GUIContent(entry.Name, entry.Icon, entry.Tooltip), SchematicManager.CellStyle);
         GUI.Label(GetColumnRect(row, Column.Blocks), entry.BlockCount?.ToString() ?? ".zip", SchematicManager.CellStyle);
         GUI.Label(GetColumnRect(row, Column.Date), date, SchematicManager.CellStyle);
 

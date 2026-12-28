@@ -20,9 +20,6 @@ public class TeleportComponent : SchematicBlock
 
     public override void Compile(SchematicBlockData block)
     {
-        if (!ValidateList(TargetTeleporters, out string error))
-            throw new Exception($"The target teleport list of {name} is invalid: {error}");
-
         block.Properties = new Dictionary<string, object>
         {
             { "Id", Id },
@@ -88,11 +85,11 @@ public class TeleportComponent : SchematicBlock
         }
     }
 
-    private bool ValidateList(TargetTeleport[] array, out string error)
+    public bool ValidateTargets(out string error)
     {
-        HashSet<string> ids = new HashSet<string>();
+        HashSet<string> ids = new();
 
-        foreach (TargetTeleport target in array)
+        foreach (TargetTeleport target in TargetTeleporters)
         {
             string targetId = target?.Teleport != null ? target.Teleport.Id : target?.Id;
 
