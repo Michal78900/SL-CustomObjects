@@ -12,4 +12,5 @@
     Interactable = 9,
     Waypoint = 10,
     Door = 11,
+    Speaker = 12,
 }
