@@ -37,7 +37,7 @@
             }
 
             if (GUILayout.Button("Compile"))
-                schematic.CompileSchematic();
+                SchematicManager.Compile(schematic);
         }
 
         private static int ApplyTransformProperty(Schematic schematic, bool rotation, bool scale)
