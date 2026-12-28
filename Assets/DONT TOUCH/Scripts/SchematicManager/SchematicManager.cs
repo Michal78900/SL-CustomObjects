@@ -331,6 +331,11 @@ public class SchematicManager : EditorWindow
         Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft("Put compiled schematics directly into .zip archives", Config.ZipCompiledSchematics, TextStyle, GUILayout.Height(24));
 
         EditorGUILayout.Space();
+        GUILayout.Label("Creating objects", HeaderStyle);
+        Config.HideUnityObjects = EditorGUILayout.ToggleLeft("Show only MER Blocks in the GameObject menu", Config.HideUnityObjects, TextStyle, GUILayout.Height(24));
+        GUILayout.Label("Unity's own objects, like 3D Object > Cube, are not exported.", HintStyle);
+
+        EditorGUILayout.Space();
         SchematicServer.DrawSettings();
 
         SaveConfig();
@@ -340,6 +345,9 @@ public class SchematicManager : EditorWindow
     {
         if (Config.HasSameSettings(_prevConfig))
             return;
+
+        if (Config.HideUnityObjects != _prevConfig.HideUnityObjects)
+            UnityObjectsMenu.Refresh();
 
         _prevConfig = _prevConfig.CopyProperties(Config);
         File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(Config, Formatting.Indented));

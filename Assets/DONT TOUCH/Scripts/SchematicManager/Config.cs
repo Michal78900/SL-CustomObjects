@@ -17,6 +17,7 @@ public class Config
         OpenDirectoryAfterCompiling = source.OpenDirectoryAfterCompiling;
         ExportPath = source.ExportPath;
         ZipCompiledSchematics = source.ZipCompiledSchematics;
+        HideUnityObjects = source.HideUnityObjects;
 
         return this;
     }
@@ -27,6 +28,8 @@ public class Config
 
     public bool ZipCompiledSchematics { get; set; } = false;
 
+    public bool HideUnityObjects { get; set; } = true;
+
     /// <summary>
     /// Gets the directory where schematics are really saved, because the chosen one may not exist anymore.
     /// </summary>
@@ -35,5 +38,6 @@ public class Config
     public bool HasSameSettings(Config other) =>
         OpenDirectoryAfterCompiling == other.OpenDirectoryAfterCompiling &&
         ExportPath == other.ExportPath &&
-        ZipCompiledSchematics == other.ZipCompiledSchematics;
+        ZipCompiledSchematics == other.ZipCompiledSchematics &&
+        HideUnityObjects == other.HideUnityObjects;
 }
