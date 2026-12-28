@@ -204,7 +204,7 @@ public static class SchematicServer
               "If it's in an unusual place, enter its path in the settings."
             : $"The directory \"{_directory}\" doesn't exist on the server.");
 
-    // MER can't read .zip files, so the server always gets directories.
+    // Older versions of MER can't read .zip files, so the server always gets directories.
     private static string GetDirectory(string name, string temporaryPath)
     {
         string path = Path.Combine(SchematicManager.Config.GetOutputPath(), name);
