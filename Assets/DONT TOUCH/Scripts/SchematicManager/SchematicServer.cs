@@ -11,11 +11,12 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// The server settings in <see cref="SchematicManager"/> and uploading exported schematics to that server.
+/// The server settings in <see cref="SchematicManager"/> and moving schematics between that server and this computer.
 /// </summary>
-public static class SchematicUpload
+public static class SchematicServer
 {
     private const string KeyPrefix = "SchematicManager.Sftp.";
+    private const string DialogTitle = "Schematic server";
     private const int DefaultPort = 22;
     private const float LabelWidth = 110f;
     private static string _directory;
@@ -61,12 +62,17 @@ public static class SchematicUpload
 
     private static string FingerprintKey => $"{KeyPrefix}Fingerprint.{Host}:{Port}";
 
+    /// <summary>
+    /// The server and the user in one text.
+    /// </summary>
+    public static string Address => $"{Username}@{Host}:{Port}";
+
     public static bool IsConfigured => Host.Length > 0 && Username.Length > 0;
 
     public static void DrawSettings()
     {
         GUILayout.Label("Server (SFTP)", SchematicManager.HeaderStyle);
-        GUILayout.Label("Upload schematics straight to your server. The details are in the panel of your hosting.", SchematicManager.WrappedTextStyle);
+        GUILayout.Label("Upload schematics straight to your server and import them back. The details are in the panel of your hosting.", SchematicManager.WrappedTextStyle);
 
         string host = DrawField("Address", Host);
         if (host != Host)
@@ -125,10 +131,10 @@ public static class SchematicUpload
         try
         {
             List<string> directories = names.Select(x => GetDirectory(x, temporaryPath)).ToList();
-            string remoteDirectory = Run(uploader =>
+            string remoteDirectory = Run(connection =>
             {
-                string directory = FindDirectory(uploader);
-                uploader.Upload(directories, directory);
+                string directory = FindDirectory(connection);
+                connection.Upload(directories, directory);
                 return directory;
             });
 
@@ -146,6 +152,32 @@ public static class SchematicUpload
         }
     }
 
+    /// <summary>
+    /// Gets names of directories and .zip files with schematics on the server, and when they were changed.
+    /// </summary>
+    /// <returns>Null if it failed. The user already knows why.</returns>
+    public static List<(string FileName, DateTime Date)> GetSchematics()
+    {
+        string directory = null;
+        List<(string, DateTime)> schematics = Run(connection =>
+        {
+            directory = FindDirectory(connection);
+            return connection.GetSchematics(directory);
+        });
+
+        if (schematics != null)
+            SaveDirectory(directory);
+
+        return schematics;
+    }
+
+    /// <summary>
+    /// Downloads one schematic from <see cref="GetSchematics"/>.
+    /// </summary>
+    /// <returns>The path to it on this computer, or null if it failed. The user already knows why.</returns>
+    public static string Download(string fileName, string localDirectory) =>
+        Run(connection => connection.Download(FindDirectory(connection), fileName, localDirectory));
+
     private static void TestConnection()
     {
         string directory = Run(FindDirectory);
@@ -153,7 +185,7 @@ public static class SchematicUpload
             return;
 
         SaveDirectory(directory);
-        EditorUtility.DisplayDialog("Upload to the server", $"Connected. Found the directory for schematics:\n{directory}", "OK");
+        EditorUtility.DisplayDialog(DialogTitle, $"Connected. Found the directory for schematics:\n{directory}", "OK");
     }
 
     // The directory could have been found automatically, so show it in the settings.
@@ -166,7 +198,7 @@ public static class SchematicUpload
         UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
     }
 
-    private static string FindDirectory(SftpUploader uploader) => uploader.FindDirectory(_directory) ??
+    private static string FindDirectory(SftpConnection connection) => connection.FindDirectory(_directory) ??
         throw new DirectoryNotFoundException(string.IsNullOrWhiteSpace(_directory)
             ? "The directory MER/Schematics wasn't found on the server. Make sure that MER is installed and start the server once, because MER creates this directory. " +
               "If it's in an unusual place, enter its path in the settings."
@@ -187,11 +219,11 @@ public static class SchematicUpload
     /// Connects to the server and shows the progress until the action ends.
     /// </summary>
     /// <returns>The result of the action, or null if it failed or was cancelled.</returns>
-    private static string Run(Func<SftpUploader, string> action)
+    private static T Run<T>(Func<SftpConnection, T> action) where T : class
     {
         if (Password.Length == 0 && PrivateKeyPath.Length == 0)
         {
-            EditorUtility.DisplayDialog("Upload to the server", "Enter the password in SchematicManager > Settings. It's forgotten every time Unity is closed.", "OK");
+            EditorUtility.DisplayDialog(DialogTitle, "Enter the password in SchematicManager > Settings. It's forgotten every time Unity is closed.", "OK");
             return null;
         }
 
@@ -202,7 +234,7 @@ public static class SchematicUpload
         while (true)
         {
             using CancellationTokenSource cancellation = new();
-            using SftpUploader uploader = new(cancellation.Token)
+            using SftpConnection connection = new(cancellation.Token)
             {
                 Host = Host,
                 Port = Port,
@@ -212,13 +244,13 @@ public static class SchematicUpload
                 TrustedFingerprint = trustedFingerprint,
             };
 
-            Task<string> task = Task.Run(() => uploader.Connect() ? action(uploader) : null);
+            Task<T> task = Task.Run(() => connection.Connect() ? action(connection) : null);
 
             try
             {
                 while (!task.IsCompleted)
                 {
-                    if (EditorUtility.DisplayCancelableProgressBar("Upload to the server", uploader.Status, uploader.Progress))
+                    if (EditorUtility.DisplayCancelableProgressBar(DialogTitle, connection.Status, connection.Progress))
                         cancellation.Cancel();
 
                     Thread.Sleep(50);
@@ -232,7 +264,7 @@ public static class SchematicUpload
             if (task.Exception != null || task.IsCanceled)
             {
                 if (!cancellation.IsCancellationRequested)
-                    ShowError(task.Exception.InnerException, uploader);
+                    ShowError(task.Exception.InnerException, connection);
 
                 return null;
             }
@@ -240,10 +272,10 @@ public static class SchematicUpload
             if (task.Result != null || cancellation.IsCancellationRequested)
                 return task.Result;
 
-            if (!AskIfTrusted(trustedFingerprint, uploader.Fingerprint))
+            if (!AskIfTrusted(trustedFingerprint, connection.Fingerprint))
                 return null;
 
-            trustedFingerprint = uploader.Fingerprint;
+            trustedFingerprint = connection.Fingerprint;
             EditorPrefs.SetString(FingerprintKey, trustedFingerprint);
         }
     }
@@ -255,24 +287,24 @@ public static class SchematicUpload
             : $"{Host} has a different fingerprint than before. It's normal if the server was reinstalled or moved. Otherwise someone may be trying to steal your password.\n\n" +
               $"The new fingerprint is:\nSHA256:{fingerprint}";
 
-        return EditorUtility.DisplayDialog("Upload to the server", text, "Trust and connect", "Cancel");
+        return EditorUtility.DisplayDialog(DialogTitle, text, "Trust and connect", "Cancel");
     }
 
-    private static void ShowError(Exception exception, SftpUploader uploader)
+    private static void ShowError(Exception exception, SftpConnection connection)
     {
         string text = exception switch
         {
             SshAuthenticationException => PrivateKeyPath.Length == 0
                 ? "The server didn't accept the username or the password. Check them in the settings."
                 : "The server didn't accept the username or the private key. Check them in the settings and if the public key is added on the server.",
-            SocketException when uploader.Addresses.Count == 0 => $"The address {Host} doesn't exist. Check it in the settings.",
-            SocketException or SshOperationTimeoutException => $"Couldn't connect to {Host}:{Port} ({string.Join(", ", uploader.Addresses)}). Check the address and the port.",
-            SftpPermissionDeniedException => "This user isn't allowed to change files in the directory with schematics.",
+            SocketException when connection.Addresses.Count == 0 => $"The address {Host} doesn't exist. Check it in the settings.",
+            SocketException or SshOperationTimeoutException => $"Couldn't connect to {Host}:{Port} ({string.Join(", ", connection.Addresses)}). Check the address and the port.",
+            SftpPermissionDeniedException => "This user doesn't have access to the directory with schematics.",
             _ => exception.Message,
         };
 
-        Debug.LogError($"<color=red>Upload failed!</color> {text}\n{exception}");
-        EditorUtility.DisplayDialog("Upload to the server", text, "OK");
+        Debug.LogError($"<color=red>The server can't be used!</color> {text}\n{exception}");
+        EditorUtility.DisplayDialog(DialogTitle, text, "OK");
     }
 
     private static void DrawPrivateKey()

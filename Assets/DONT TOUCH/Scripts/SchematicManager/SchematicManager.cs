@@ -106,7 +106,7 @@ public class SchematicManager : EditorWindow
     private static void CompileAndUpload(Schematic[] schematics, bool isUploading)
     {
         List<string> names = Compile(schematics);
-        if (!isUploading || names.Count == 0 || !SchematicUpload.Upload(names))
+        if (!isUploading || names.Count == 0 || !SchematicServer.Upload(names))
             return;
 
         foreach (SchematicManager window in Resources.FindObjectsOfTypeAll<SchematicManager>())
@@ -238,7 +238,17 @@ public class SchematicManager : EditorWindow
     private void OnGUI()
     {
         EditorGUILayout.Space();
-        DrawTabs();
+        int tab = DrawTabs((int)_tab, Enum.GetNames(typeof(Tab)), 36f);
+        if (tab != (int)_tab)
+        {
+            _tab = (Tab)tab;
+
+            // The rest of the window still has the layout of the previous tab.
+            GUI.FocusControl(null);
+            Repaint();
+            GUIUtility.ExitGUI();
+        }
+
         EditorGUILayout.Space();
 
         switch (_tab)
@@ -263,28 +273,22 @@ public class SchematicManager : EditorWindow
     }
 
     // GUILayout.Toolbar ignores the font size.
-    private void DrawTabs()
+    /// <returns>The index of the selected tab.</returns>
+    public static int DrawTabs(int selected, string[] names, float height)
     {
-        string[] names = Enum.GetNames(typeof(Tab));
+        int clicked = selected;
 
         using (new EditorGUILayout.HorizontalScope())
         {
             for (int i = 0; i < names.Length; i++)
             {
-                bool isSelected = i == (int)_tab;
                 GUIStyle style = i == 0 ? LeftTabStyle : i == names.Length - 1 ? RightTabStyle : MiddleTabStyle;
-
-                if (!GUILayout.Toggle(isSelected, names[i], style, GUILayout.Height(36)) || isSelected)
-                    continue;
-
-                _tab = (Tab)i;
-
-                // The rest of the window still has the layout of the previous tab.
-                GUI.FocusControl(null);
-                Repaint();
-                GUIUtility.ExitGUI();
+                if (GUILayout.Toggle(i == selected, names[i], style, GUILayout.Height(height)) && i != selected)
+                    clicked = i;
             }
         }
+
+        return clicked;
     }
 
     private void DrawSettings()
@@ -327,7 +331,7 @@ public class SchematicManager : EditorWindow
         Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft("Put compiled schematics directly into .zip archives", Config.ZipCompiledSchematics, TextStyle, GUILayout.Height(24));
 
         EditorGUILayout.Space();
-        SchematicUpload.DrawSettings();
+        SchematicServer.DrawSettings();
 
         SaveConfig();
     }

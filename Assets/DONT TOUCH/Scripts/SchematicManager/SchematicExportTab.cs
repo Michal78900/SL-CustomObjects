@@ -90,7 +90,7 @@ public class SchematicExportTab
                 SchematicManager.OpenDirectory();
         }
 
-        if (SchematicUpload.IsConfigured)
+        if (SchematicServer.IsConfigured)
         {
             using (new EditorGUI.DisabledScope(count == 0))
             {
@@ -127,7 +127,7 @@ public class SchematicExportTab
     private static void DrawUploadHint()
     {
         // The schematics are already saved on a server, or can be uploaded to it with the button below.
-        if (SchematicUpload.IsConfigured || SchematicManager.Config.ExportPath.Replace('\\', '/').TrimEnd('/').EndsWith("MER/Schematics"))
+        if (SchematicServer.IsConfigured || SchematicManager.Config.ExportPath.Replace('\\', '/').TrimEnd('/').EndsWith("MER/Schematics"))
             return;
 
         string files = SchematicManager.Config.ZipCompiledSchematics ? "unzip the exported files" : "copy the exported folders";

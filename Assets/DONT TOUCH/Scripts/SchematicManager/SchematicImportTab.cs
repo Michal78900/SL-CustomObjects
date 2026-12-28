@@ -16,18 +16,23 @@ public class SchematicImportTab
 
     private readonly EditorWindow _window;
     private readonly SearchField _searchField = new();
-    private readonly SchematicList _list;
+    private readonly SchematicList _localList;
+    private readonly SchematicList _serverList;
     private string _search = string.Empty;
     private string _path = string.Empty;
+    private bool _isServerVisible;
+    private string _loadedServer;
 
     public SchematicImportTab(EditorWindow window)
     {
         _window = window;
-        _list = new SchematicList(window, "Date", string.Empty, false);
-        _list.DoubleClicked += entry => Import(entry.Id);
+        _localList = new SchematicList(window, "Date", string.Empty, false);
+        _localList.DoubleClicked += entry => Import(entry.Id);
+        _serverList = new SchematicList(window, "Date", string.Empty, false, false);
+        _serverList.DoubleClicked += entry => ImportFromServer(entry.Id);
     }
 
-    public void Refresh() => _list.SetEntries(GetExportedSchematics());
+    public void Refresh() => _localList.SetEntries(GetExportedSchematics());
 
     private static IEnumerable<SchematicList.Entry> GetExportedSchematics()
     {
@@ -78,7 +83,13 @@ public class SchematicImportTab
 
     private void DrawList()
     {
-        GUILayout.Label("From the output directory", SchematicManager.HeaderStyle);
+        GUILayout.Label("Exported schematics", SchematicManager.HeaderStyle);
+
+        if (SchematicServer.IsConfigured)
+            DrawSource();
+        else
+            _isServerVisible = false;
+
         GUILayout.Label("Double-click a schematic to import it, or select it and use the button below.", SchematicManager.WrappedTextStyle);
 
         using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
@@ -86,23 +97,66 @@ public class SchematicImportTab
             _search = _searchField.OnToolbarGUI(_search);
 
             if (GUILayout.Button("Refresh", EditorStyles.toolbarButton, GUILayout.Width(60)))
-                Refresh();
+            {
+                if (_isServerVisible)
+                    EditorApplication.delayCall += LoadServerList;
+                else
+                    Refresh();
+            }
         }
 
-        if (_list.Entries.Count == 0)
+        if (_isServerVisible && _loadedServer != SchematicServer.Address)
         {
-            EditorGUILayout.HelpBox($"There are no schematics in \"{SchematicManager.Config.ExportPath}\".", MessageType.Info);
+            EditorGUILayout.HelpBox($"Click Refresh to connect to {SchematicServer.Address}.", MessageType.Info);
             return;
         }
 
-        SchematicList.Entry selected = _list.Draw(_search);
+        SchematicList list = _isServerVisible ? _serverList : _localList;
+        if (list.Entries.Count == 0)
+        {
+            EditorGUILayout.HelpBox($"There are no schematics {(_isServerVisible ? "on the server" : $"in \"{SchematicManager.Config.ExportPath}\"")}.", MessageType.Info);
+            return;
+        }
+
+        SchematicList.Entry selected = list.Draw(_search);
         using (new EditorGUI.DisabledScope(selected == null))
         {
             if (GUILayout.Button(selected == null ? "Select a schematic to import" : $"Import <b>{selected.Name}</b>", SchematicManager.ButtonStyle, GUILayout.Height(34)))
-                Import(selected.Id);
+            {
+                if (_isServerVisible)
+                    ImportFromServer(selected.Id);
+                else
+                    Import(selected.Id);
+            }
         }
 
         EditorGUILayout.Space();
+    }
+
+    private void DrawSource()
+    {
+        bool isServerVisible = SchematicManager.DrawTabs(_isServerVisible ? 1 : 0, new[] { "This computer", "Server" }, 28f) == 1;
+        if (isServerVisible == _isServerVisible)
+            return;
+
+        _isServerVisible = isServerVisible;
+
+        if (isServerVisible && _loadedServer != SchematicServer.Address)
+            EditorApplication.delayCall += LoadServerList;
+
+        // The rest of the window still has the layout of the previous list.
+        _window.Repaint();
+        GUIUtility.ExitGUI();
+    }
+
+    private void LoadServerList()
+    {
+        List<(string FileName, DateTime Date)> schematics = SchematicServer.GetSchematics();
+        if (schematics == null)
+            return;
+
+        _serverList.SetEntries(schematics.Select(x => new SchematicList.Entry { Id = x.FileName, Name = x.FileName, Tooltip = x.FileName, Date = x.Date }));
+        _loadedServer = SchematicServer.Address;
     }
 
     private void HandleDrop()
@@ -128,7 +182,26 @@ public class SchematicImportTab
     }
 
     // Importing changes the scene and can take long, so wait until the window is drawn.
-    private void Import(params string[] paths) => EditorApplication.delayCall += () =>
+    private void Import(params string[] paths) => EditorApplication.delayCall += () => ImportNow(paths);
+
+    private void ImportFromServer(string fileName) => EditorApplication.delayCall += () =>
+    {
+        string temporaryPath = Path.GetFullPath(FileUtil.GetUniqueTempPathInProject());
+
+        try
+        {
+            string path = SchematicServer.Download(fileName, temporaryPath);
+            if (path != null)
+                ImportNow(path);
+        }
+        finally
+        {
+            if (Directory.Exists(temporaryPath))
+                Directory.Delete(temporaryPath, true);
+        }
+    };
+
+    private void ImportNow(params string[] paths)
     {
         List<string> names = new();
         bool isSuccess = true;
@@ -148,7 +221,7 @@ public class SchematicImportTab
 
         if (_window != null)
             SchematicManager.ShowResult(_window, "Imported", names, isSuccess);
-    };
+    }
 
     // File managers can copy a path in quotes or as a link.
     public static string CleanPath(string path)

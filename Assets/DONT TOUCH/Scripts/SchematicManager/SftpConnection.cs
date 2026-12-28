@@ -10,9 +10,9 @@ using Renci.SshNet.Common;
 using Renci.SshNet.Sftp;
 
 /// <summary>
-/// Sends schematics to a server. It doesn't use Unity, so it can work on another thread.
+/// Sends schematics to a server and downloads them. It doesn't use Unity, so it can work on another thread.
 /// </summary>
-public class SftpUploader : IDisposable
+public class SftpConnection : IDisposable
 {
     // Where servers keep schematics, depending on the hosting. The paths start in the directory opened after logging in.
     private static readonly string[] CommonDirectories =
@@ -23,12 +23,14 @@ public class SftpUploader : IDisposable
         "SCP Secret Laboratory/LabAPI/configs/MER/Schematics",
     };
 
+    private const string TemporarySuffix = ".uploading";
+
     private readonly CancellationToken _token;
     private SftpClient _client;
-    private long _sentBytes;
+    private long _doneBytes;
     private long _totalBytes;
 
-    public SftpUploader(CancellationToken token) => _token = token;
+    public SftpConnection(CancellationToken token) => _token = token;
 
     public string Host { get; set; }
 
@@ -63,7 +65,7 @@ public class SftpUploader : IDisposable
 
     public string Status { get; private set; } = "Connecting...";
 
-    public float Progress => _totalBytes == 0 ? 0f : (float)_sentBytes / _totalBytes;
+    public float Progress => _totalBytes == 0 ? 0f : (float)_doneBytes / _totalBytes;
 
     /// <summary>
     /// Logs in to the server.
@@ -177,14 +179,14 @@ public class SftpUploader : IDisposable
     /// </summary>
     public void Upload(IReadOnlyCollection<string> directories, string remoteDirectory)
     {
-        _sentBytes = 0;
+        _doneBytes = 0;
         _totalBytes = directories.SelectMany(Directory.GetFiles).Sum(x => new FileInfo(x).Length);
 
         foreach (string directory in directories)
         {
             string name = Path.GetFileName(directory);
             string path = $"{remoteDirectory}/{name}";
-            string temporaryPath = $"{path}.uploading";
+            string temporaryPath = $"{path}{TemporarySuffix}";
 
             Status = $"Sending {name}...";
             ThrowIfHasLinks(remoteDirectory, name);
@@ -207,21 +209,86 @@ public class SftpUploader : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets names of directories and .zip files with schematics, and when they were changed.
+    /// </summary>
+    public List<(string FileName, DateTime Date)> GetSchematics(string remoteDirectory)
+    {
+        Status = "Reading the list of schematics...";
+
+        // Checking what is inside of every directory would take too long.
+        return GetFiles(remoteDirectory)
+            .Where(x => !x.Name.StartsWith(".") && !x.Name.EndsWith(TemporarySuffix))
+            .Where(x => x.IsDirectory || x.IsSymbolicLink || x.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            .Select(x => (x.Name, x.LastWriteTime))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Downloads one directory or .zip file from <see cref="GetSchematics"/>.
+    /// </summary>
+    /// <returns>The path to it on this computer.</returns>
+    public string Download(string remoteDirectory, string fileName, string localDirectory)
+    {
+        Status = $"Downloading {fileName}...";
+        string remotePath = $"{remoteDirectory}/{fileName}";
+        string localPath = GetLocalPath(localDirectory, fileName);
+        SftpFileAttributes attributes = _client.GetAttributes(remotePath);
+
+        if (!attributes.IsDirectory)
+        {
+            _totalBytes = attributes.Size;
+            Directory.CreateDirectory(localDirectory);
+            DownloadFile(remotePath, localPath);
+            return localPath;
+        }
+
+        // Schematics don't have directories inside.
+        List<ISftpFile> files = GetFiles(remotePath).Where(x => !x.IsDirectory).ToList();
+        _totalBytes = files.Sum(x => x.Length);
+        Directory.CreateDirectory(localPath);
+
+        foreach (ISftpFile file in files)
+            DownloadFile($"{remotePath}/{file.Name}", GetLocalPath(localPath, file.Name));
+
+        return localPath;
+    }
+
     public void Dispose() => _client?.Dispose();
 
     private void UploadFile(string path, string remotePath)
     {
         using FileStream file = File.OpenRead(path);
         using SftpFileStream remoteFile = _client.Open(remotePath, FileMode.CreateNew, FileAccess.Write);
+        Copy(file, remoteFile);
+    }
 
+    private void DownloadFile(string remotePath, string path)
+    {
+        using SftpFileStream remoteFile = _client.OpenRead(remotePath);
+        using FileStream file = File.Create(path);
+        Copy(remoteFile, file);
+    }
+
+    // A broken or hostile server could use a name like "../file" to save it in another directory.
+    private static string GetLocalPath(string directory, string fileName)
+    {
+        if (fileName != Path.GetFileName(fileName) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new IOException($"The file \"{fileName}\" on the server has a name that can't be used on this computer.");
+
+        return Path.Combine(directory, fileName);
+    }
+
+    private void Copy(Stream source, Stream target)
+    {
         byte[] buffer = new byte[32 * 1024];
         int count;
 
-        while ((count = file.Read(buffer, 0, buffer.Length)) > 0)
+        while ((count = source.Read(buffer, 0, buffer.Length)) > 0)
         {
             _token.ThrowIfCancellationRequested();
-            remoteFile.Write(buffer, 0, count);
-            _sentBytes += count;
+            target.Write(buffer, 0, count);
+            _doneBytes += count;
         }
     }
 

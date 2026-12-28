@@ -46,6 +46,7 @@ public class SchematicList
     private readonly string _dateName;
     private readonly string _noDateText;
     private readonly bool _hasCheckboxes;
+    private readonly bool _hasBlocks;
     private string _selectedId;
     private Column _sortColumn;
     private bool _isDescending;
@@ -56,12 +57,14 @@ public class SchematicList
     /// <param name="dateName">The name of the column with dates.</param>
     /// <param name="noDateText">What to show instead of a missing date.</param>
     /// <param name="hasCheckboxes">If the entries are objects in the scene, which can be turned on and off.</param>
-    public SchematicList(EditorWindow window, string dateName, string noDateText, bool hasCheckboxes)
+    /// <param name="hasBlocks">If the numbers of blocks are known.</param>
+    public SchematicList(EditorWindow window, string dateName, string noDateText, bool hasCheckboxes, bool hasBlocks = true)
     {
         _window = window;
         _dateName = dateName;
         _noDateText = noDateText;
         _hasCheckboxes = hasCheckboxes;
+        _hasBlocks = hasBlocks;
 
         // The newest files are the most useful, but objects in the scene are easier to find by name.
         _sortColumn = hasCheckboxes ? Column.Name : Column.Date;
@@ -131,6 +134,9 @@ public class SchematicList
 
         foreach (Column column in Enum.GetValues(typeof(Column)))
         {
+            if (column == Column.Blocks && !_hasBlocks)
+                continue;
+
             string label = column == Column.Date ? _dateName : column.ToString();
             if (column == _sortColumn)
                 label += _isDescending ? " \u25BC" : " \u25B2";
@@ -180,7 +186,8 @@ public class SchematicList
 
         string date = entry.Date?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? _noDateText;
         GUI.Label(GetColumnRect(row, Column.Name), new GUIContent(entry.Name, entry.Icon, entry.Tooltip), SchematicManager.CellStyle);
-        GUI.Label(GetColumnRect(row, Column.Blocks), entry.BlockCount?.ToString() ?? ".zip", SchematicManager.CellStyle);
+        if (_hasBlocks)
+            GUI.Label(GetColumnRect(row, Column.Blocks), entry.BlockCount?.ToString() ?? ".zip", SchematicManager.CellStyle);
         GUI.Label(GetColumnRect(row, Column.Date), date, SchematicManager.CellStyle);
 
         Event current = Event.current;
@@ -218,8 +225,8 @@ public class SchematicList
 
     private Rect GetColumnRect(Rect row, Column column)
     {
-        const float blocksWidth = 110f;
         const float dateWidth = 150f;
+        float blocksWidth = _hasBlocks ? 110f : 0f;
         float nameX = _hasCheckboxes ? row.x + CheckboxWidth : row.x;
 
         return column switch
