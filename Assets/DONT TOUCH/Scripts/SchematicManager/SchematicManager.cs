@@ -8,6 +8,12 @@ using UnityEngine;
 [InitializeOnLoad]
 public class SchematicManager : EditorWindow
 {
+    private enum Tab
+    {
+        Import,
+        Settings,
+    }
+
     public static Config Config { get; private set; }
 
     public static string ConfigPath { get; }
@@ -77,59 +83,145 @@ public class SchematicManager : EditorWindow
             OpenDirectory();
     }
 
+    [MenuItem("SchematicManager/Import Schematic/Choose from list")]
+    private static void ShowImport() => ShowWindow(Tab.Import);
+
     [MenuItem("SchematicManager/Settings")]
-    private static void ShowWindow() => GetWindow<SchematicManager>("SchematicManager");
+    private static void ShowSettings() => ShowWindow(Tab.Settings);
+
+    private static void ShowWindow(Tab tab)
+    {
+        SchematicManager window = GetWindow<SchematicManager>("Schematic Manager");
+        window.minSize = new Vector2(460, 300);
+        window._tab = tab;
+    }
+
+    private void OnEnable()
+    {
+        _importTab = new SchematicImportTab(this);
+        _importTab.Refresh();
+    }
+
+    // The files can change when the user is in another window.
+    private void OnFocus() => _importTab?.Refresh();
 
     private void OnGUI()
     {
-        GUILayout.BeginArea(new Rect(10, 10, 2000, 2000));
-        GUILayout.Label("<size=30><color=white><b>Settings</b></color></size>", UnityRichTextStyle);
-
-        Config.OpenDirectoryAfterCompiling = EditorGUILayout.ToggleLeft(
-            "<color=white><i>Open schematics directory after compiling</i></color>",
-            Config.OpenDirectoryAfterCompiling,
-            UnityRichTextStyle);
-
-        Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft(
-            "<color=white><i>Put compiled schematics directly into .zip archives</i></color>",
-            Config.ZipCompiledSchematics,
-            UnityRichTextStyle);
-
+        EditorGUILayout.Space();
+        DrawTabs();
         EditorGUILayout.Space();
 
-        EditorGUILayout.Space();
-        GUILayout.Label($"<size=20><color=yellow>Output path: <b>{Config.ExportPath}</b></color></size>", UnityRichTextStyle);
-        if (GUI.Button(
-                new Rect(10, 150, 200, 30),
-                "<size=15><color=white><i>Change output directory</i></color></size>",
-                new GUIStyle(GUI.skin.button)
-                {
-                    richText = true
-                }))
-        {
-            string path = EditorUtility.OpenFolderPanel("Select output path", Config.ExportPath, "");
-
-            if (!string.IsNullOrEmpty(path))
-                Config.ExportPath = path;
-        }
-
-        if (GUI.Button(
-                new Rect(225, 150, 200, 30),
-                "<size=15><color=white><i>Reset output directory</i></color></size>",
-                new GUIStyle(GUI.skin.button)
-                {
-                    richText = true
-                }))
-            Config.ExportPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
-
-        if (!Config.HasSameSettings(_prevConfig))
-        {
-            _prevConfig = _prevConfig.CopyProperties(Config);
-            File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(Config, Formatting.Indented));
-        }
-        
-        GUILayout.EndArea();
+        if (_tab == Tab.Import)
+            _importTab.Draw();
+        else
+            DrawSettings();
     }
+
+    // GUILayout.Toolbar ignores the font size.
+    private void DrawTabs()
+    {
+        string[] names = Enum.GetNames(typeof(Tab));
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                bool isSelected = i == (int)_tab;
+                GUIStyle style = i == 0 ? LeftTabStyle : i == names.Length - 1 ? RightTabStyle : MiddleTabStyle;
+
+                if (!GUILayout.Toggle(isSelected, names[i], style, GUILayout.Height(36)) || isSelected)
+                    continue;
+
+                _tab = (Tab)i;
+
+                // The rest of the window still has the layout of the previous tab.
+                GUI.FocusControl(null);
+                Repaint();
+                GUIUtility.ExitGUI();
+            }
+        }
+    }
+
+    private void DrawSettings()
+    {
+        GUILayout.Label("Output directory", HeaderStyle);
+        string newPath = SchematicImportTab.CleanPath(EditorGUILayout.DelayedTextField(Config.ExportPath, TextFieldStyle, GUILayout.Height(24)));
+        if (newPath.Length > 0)
+            Config.ExportPath = newPath;
+
+        if (!Directory.Exists(Config.ExportPath) && Config.ExportPath != Config.DefaultExportPath)
+            EditorGUILayout.HelpBox($"This directory doesn't exist. Until you create it, schematics are saved in \"{Config.DefaultExportPath}\".", MessageType.Warning);
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Change output directory", ButtonStyle, GUILayout.Height(28)))
+            {
+                string path = EditorUtility.OpenFolderPanel("Select output path", Config.ExportPath, "");
+                if (!string.IsNullOrEmpty(path))
+                    Config.ExportPath = path;
+
+                // The dialog interrupts drawing the window.
+                SaveConfig();
+                GUIUtility.ExitGUI();
+            }
+
+            if (GUILayout.Button("Reset output directory", ButtonStyle, GUILayout.Height(28)))
+            {
+                // A text field that is being edited wouldn't show the new path.
+                GUI.FocusControl(null);
+                Config.ExportPath = Config.DefaultExportPath;
+            }
+
+            if (GUILayout.Button("Open", ButtonStyle, GUILayout.Height(28)))
+                OpenDirectory();
+        }
+
+        EditorGUILayout.Space();
+        GUILayout.Label("Compiling", HeaderStyle);
+        Config.OpenDirectoryAfterCompiling = EditorGUILayout.ToggleLeft("Open schematics directory after compiling", Config.OpenDirectoryAfterCompiling, TextStyle, GUILayout.Height(24));
+        Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft("Put compiled schematics directly into .zip archives", Config.ZipCompiledSchematics, TextStyle, GUILayout.Height(24));
+
+        SaveConfig();
+    }
+
+    private void SaveConfig()
+    {
+        if (Config.HasSameSettings(_prevConfig))
+            return;
+
+        _prevConfig = _prevConfig.CopyProperties(Config);
+        File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(Config, Formatting.Indented));
+        _importTab.Refresh();
+    }
+
+    // The default text of the editor is too small for a list.
+    public static GUIStyle HeaderStyle => _headerStyle ??= new GUIStyle(EditorStyles.boldLabel) { fontSize = 16 };
+
+    public static GUIStyle TextStyle => _textStyle ??= new GUIStyle(EditorStyles.label) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
+
+    public static GUIStyle CellStyle => _cellStyle ??= new GUIStyle(TextStyle) { padding = new RectOffset(6, 2, 0, 0) };
+
+    public static GUIStyle ColumnHeaderStyle => _columnHeaderStyle ??= new GUIStyle(EditorStyles.toolbarButton)
+    {
+        fontSize = 14,
+        alignment = TextAnchor.MiddleLeft,
+        padding = new RectOffset(6, 2, 0, 0),
+        fixedHeight = 0f,
+    };
+
+    public static GUIStyle WrappedTextStyle => _wrappedTextStyle ??= new GUIStyle(TextStyle) { wordWrap = true };
+
+    public static GUIStyle TextFieldStyle => _textFieldStyle ??= new GUIStyle(EditorStyles.textField) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
+
+    public static GUIStyle ButtonStyle => _buttonStyle ??= new GUIStyle(GUI.skin.button) { fontSize = 14, richText = true };
+
+    private static GUIStyle LeftTabStyle => _leftTabStyle ??= CreateTabStyle("ButtonLeft");
+
+    private static GUIStyle MiddleTabStyle => _middleTabStyle ??= CreateTabStyle("ButtonMid");
+
+    private static GUIStyle RightTabStyle => _rightTabStyle ??= CreateTabStyle("ButtonRight");
+
+    private static GUIStyle CreateTabStyle(string original) => new(GUI.skin.GetStyle(original)) { fontSize = 16, fixedHeight = 0f };
 
     public static GUIStyle UnityRichTextStyle
     {
@@ -147,6 +239,19 @@ public class SchematicManager : EditorWindow
         }
     }
 
+    private static GUIStyle _headerStyle;
+    private static GUIStyle _textStyle;
+    private static GUIStyle _wrappedTextStyle;
+    private static GUIStyle _cellStyle;
+    private static GUIStyle _columnHeaderStyle;
+    private static GUIStyle _textFieldStyle;
+    private static GUIStyle _buttonStyle;
+    private static GUIStyle _leftTabStyle;
+    private static GUIStyle _middleTabStyle;
+    private static GUIStyle _rightTabStyle;
     private static GUIStyle _settingsStyle;
     private static Config _prevConfig;
+
+    [SerializeField] private Tab _tab;
+    private SchematicImportTab _importTab;
 }

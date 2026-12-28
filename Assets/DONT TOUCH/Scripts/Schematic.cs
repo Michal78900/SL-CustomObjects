@@ -156,7 +156,7 @@ public class Schematic : SchematicBlock
 
     private void SetupOutput(out string schematicDirectoryPath)
     {
-        string parentDirectoryPath = Directory.Exists(Config.ExportPath) ? Config.ExportPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
+        string parentDirectoryPath = Directory.Exists(Config.ExportPath) ? Config.ExportPath : Config.DefaultExportPath;
         schematicDirectoryPath = Path.Combine(parentDirectoryPath, name);
 
         if (!Directory.Exists(parentDirectoryPath))

@@ -38,49 +38,118 @@ public static class Decompiler
     [MenuItem("SchematicManager/Import Schematic/JSON")]
     private static void ImportSchematicJson()
     {
-        string importPath = SchematicManager.Config.ExportPath;
-        if (!Directory.Exists(importPath))
-            Directory.CreateDirectory(importPath);
-
-        string jsonFilePath = EditorUtility.OpenFilePanelWithFilters("Select json with the schemaitc", importPath, new string[] { "Schematic", "json" });
-        if (string.IsNullOrEmpty(jsonFilePath))
-        {
-            Debug.LogError("Invalid schematic file. Path is empty.");
-            return;
-        }
-
-        _schematicDirectoryPath = null;
-        _schematicName = Path.GetFileNameWithoutExtension(jsonFilePath);
-        _schematicData = JsonConvert.DeserializeObject<SchematicObjectDataList>(File.ReadAllText(jsonFilePath));
-
-        PortBack();
+        string path = EditorUtility.OpenFilePanelWithFilters("Select the .json file of the schematic", GetImportPath(), new[] { "Schematic", "json" });
+        if (!string.IsNullOrEmpty(path))
+            ImportJson(path, null);
     }
 
     [MenuItem("SchematicManager/Import Schematic/Folder")]
     private static void ImportSchematicFolder()
     {
+        string path = EditorUtility.OpenFolderPanel("Select folder with the schematic", GetImportPath(), "");
+        if (!string.IsNullOrEmpty(path))
+            ImportFolder(path);
+    }
+
+    private static string GetImportPath()
+    {
         string importPath = SchematicManager.Config.ExportPath;
         if (!Directory.Exists(importPath))
             Directory.CreateDirectory(importPath);
 
-        _schematicDirectoryPath = EditorUtility.OpenFolderPanel("Select folder with the schematic", importPath, "");
-        if (string.IsNullOrEmpty(_schematicDirectoryPath))
+        return importPath;
+    }
+
+    /// <summary>
+    /// Imports a schematic to the open scene.
+    /// </summary>
+    /// <param name="path">The folder of the schematic, its .json file or a .zip archive.</param>
+    /// <returns>False if there is nothing to import. The reason is in the console.</returns>
+    public static bool Import(string path)
+    {
+        if (Directory.Exists(path))
+            return ImportFolder(path);
+
+        if (!File.Exists(path))
         {
-            Debug.LogError("Invalid schematic directory. Path is empty.");
-            return;
+            Debug.LogError($"\"{path}\" doesn't exist.");
+            return false;
         }
 
-        _schematicName = Path.GetFileNameWithoutExtension(_schematicDirectoryPath);
-        string jsonFilePath = Path.Combine(_schematicDirectoryPath, $"{_schematicName}.json");
-        if (!File.Exists(jsonFilePath))
+        switch (Path.GetExtension(path).ToLowerInvariant())
         {
-            Debug.LogError("No json file found in the schematic directory!");
-            return;
+            case ".zip":
+                return ImportZip(path);
+
+            case ".json":
+                // Animations and rigidbodies are in the other files of the schematic's folder.
+                string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+                return ImportJson(path, Path.GetFileName(directory) == Path.GetFileNameWithoutExtension(path) ? directory : null);
+
+            default:
+                Debug.LogError($"\"{path}\" is not a schematic. Choose a schematic folder, a .zip or a .json file.");
+                return false;
+        }
+    }
+
+    private static bool ImportFolder(string path)
+    {
+        path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        string jsonFilePath = Path.Combine(path, $"{Path.GetFileName(path)}.json");
+        if (File.Exists(jsonFilePath))
+            return ImportJson(jsonFilePath, path);
+
+        Debug.LogError($"No json file found in the schematic directory! It should be \"{jsonFilePath}\".");
+        return false;
+    }
+
+    private static bool ImportZip(string path)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), $"SL-CustomObjects-{Guid.NewGuid()}");
+
+        try
+        {
+            System.IO.Compression.ZipFile.ExtractToDirectory(path, directory);
+
+            // The archive can have a different name than the schematic, e.g. when it was downloaded twice.
+            string[] jsonFilePaths = Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories)
+                .Where(x => !x.EndsWith("-Rigidbodies.json") && !x.EndsWith("-Teleports.json") && !Path.GetFileName(x).StartsWith("."))
+                .ToArray();
+
+            if (jsonFilePaths.Length == 0)
+                Debug.LogError($"There is no schematic in \"{path}\".");
+
+            bool isImported = jsonFilePaths.Length > 0;
+            foreach (string jsonFilePath in jsonFilePaths)
+                isImported &= ImportJson(jsonFilePath, Path.GetDirectoryName(jsonFilePath));
+
+            return isImported;
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, true);
+        }
+    }
+
+    /// <param name="jsonFilePath">The file with the blocks.</param>
+    /// <param name="directoryPath">The folder with animations and rigidbodies, or null to import only the blocks.</param>
+    private static bool ImportJson(string jsonFilePath, string directoryPath)
+    {
+        SchematicObjectDataList data = JsonConvert.DeserializeObject<SchematicObjectDataList>(File.ReadAllText(jsonFilePath));
+        if (data?.Blocks == null || data.Blocks.Count == 0)
+        {
+            Debug.LogError($"There are no blocks in \"{jsonFilePath}\".");
+            return false;
         }
 
-        _schematicData = JsonConvert.DeserializeObject<SchematicObjectDataList>(File.ReadAllText(jsonFilePath));
+        _schematicDirectoryPath = directoryPath;
+        _schematicName = Path.GetFileNameWithoutExtension(jsonFilePath);
+        _schematicData = data;
 
         PortBack();
+        return true;
     }
 
     private static void PortBack()
@@ -108,6 +177,7 @@ public static class Decompiler
                 AddRigidbodies();
             }
 
+            Selection.activeTransform = _rootTransform;
             Debug.Log($"<color=#00FF00>Successfully imported <b>{_schematicName}</b> schematic in {stopwatch.ElapsedMilliseconds} ms!</color>");
         }
         finally

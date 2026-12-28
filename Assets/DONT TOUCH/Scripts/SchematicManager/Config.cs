@@ -3,6 +3,8 @@ using System.IO;
 
 public class Config
 {
+    public static string DefaultExportPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
+
     public Config()
     {
     }
@@ -21,7 +23,7 @@ public class Config
 
     public bool OpenDirectoryAfterCompiling { get; set; } = false;
 
-    public string ExportPath { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "MapEditorReborn_CompiledSchematics");
+    public string ExportPath { get; set; } = DefaultExportPath;
 
     public bool ZipCompiledSchematics { get; set; } = false;
 
