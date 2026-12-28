@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -12,47 +11,28 @@ using UnityEngine;
 /// </summary>
 public class SchematicImportTab
 {
-    private class Entry
-    {
-        public string Name;
-        public string Path;
-        public int? BlockCount;
-        public DateTime Date;
-    }
-
-    private enum Column
-    {
-        Name,
-        Blocks,
-        Date,
-    }
-
     // Reading big files takes a while, so do it again only when they change.
     private static readonly Dictionary<string, (DateTime Date, int Count)> BlockCounts = new();
 
-    // Half-transparent, so they fit both themes of the editor.
-    private static readonly Color SelectedColor = new(0.24f, 0.49f, 0.9f, 0.45f);
-    private static readonly Color OddColor = new(0.5f, 0.5f, 0.5f, 0.1f);
-
     private readonly EditorWindow _window;
     private readonly SearchField _searchField = new();
-    private List<Entry> _entries = new();
+    private readonly SchematicList _list;
     private string _search = string.Empty;
     private string _path = string.Empty;
-    private string _selectedPath;
-    private Column _sortColumn = Column.Date;
-    private bool _isDescending = true;
-    private float _rowWidth;
-    private Vector2 _scroll;
 
-    public SchematicImportTab(EditorWindow window) => _window = window;
-
-    public void Refresh()
+    public SchematicImportTab(EditorWindow window)
     {
-        _entries = new List<Entry>();
+        _window = window;
+        _list = new SchematicList(window, "Date", string.Empty, false);
+        _list.DoubleClicked += entry => Import(entry.Id);
+    }
 
+    public void Refresh() => _list.SetEntries(GetExportedSchematics());
+
+    private static IEnumerable<SchematicList.Entry> GetExportedSchematics()
+    {
         if (!Directory.Exists(SchematicManager.Config.ExportPath))
-            return;
+            yield break;
 
         DirectoryInfo exportDirectory = new(SchematicManager.Config.ExportPath);
 
@@ -60,28 +40,15 @@ public class SchematicImportTab
         {
             FileInfo json = new(Path.Combine(directory.FullName, $"{directory.Name}.json"));
             if (json.Exists)
-                _entries.Add(new Entry { Name = directory.Name, Path = directory.FullName, BlockCount = CountBlocks(json), Date = json.LastWriteTime });
+                yield return CreateEntry(directory.Name, directory.FullName, CountBlocks(json), json.LastWriteTime);
         }
 
         foreach (FileInfo zip in exportDirectory.GetFiles("*.zip"))
-            _entries.Add(new Entry { Name = Path.GetFileNameWithoutExtension(zip.Name), Path = zip.FullName, Date = zip.LastWriteTime });
-
-        Sort();
+            yield return CreateEntry(Path.GetFileNameWithoutExtension(zip.Name), zip.FullName, null, zip.LastWriteTime);
     }
 
-    private void Sort()
-    {
-        IEnumerable<Entry> byName = _entries.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
-        _entries = (_sortColumn switch
-        {
-            Column.Blocks => byName.OrderBy(x => x.BlockCount),
-            Column.Date => byName.OrderBy(x => x.Date),
-            _ => byName,
-        }).ToList();
-
-        if (_isDescending)
-            _entries.Reverse();
-    }
+    private static SchematicList.Entry CreateEntry(string name, string path, int? blockCount, DateTime date) =>
+        new() { Id = path, Name = name, Tooltip = path, BlockCount = blockCount, Date = date };
 
     public void Draw()
     {
@@ -122,103 +89,20 @@ public class SchematicImportTab
                 Refresh();
         }
 
-        List<Entry> found = _entries.Where(x => x.Name.IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-        if (found.Count == 0)
+        if (_list.Entries.Count == 0)
         {
-            EditorGUILayout.HelpBox(_entries.Count == 0
-                ? $"There are no schematics in \"{SchematicManager.Config.ExportPath}\"."
-                : "No schematic has this name.", MessageType.Info);
+            EditorGUILayout.HelpBox($"There are no schematics in \"{SchematicManager.Config.ExportPath}\".", MessageType.Info);
             return;
         }
 
-        DrawColumnHeaders();
-
-        using (EditorGUILayout.ScrollViewScope scrollView = new(_scroll))
-        {
-            _scroll = scrollView.scrollPosition;
-
-            for (int i = 0; i < found.Count; i++)
-                DrawEntry(found[i], i % 2 == 1);
-        }
-
-        Entry selected = found.Find(x => x.Path == _selectedPath);
+        SchematicList.Entry selected = _list.Draw(_search);
         using (new EditorGUI.DisabledScope(selected == null))
         {
             if (GUILayout.Button(selected == null ? "Select a schematic to import" : $"Import <b>{selected.Name}</b>", SchematicManager.ButtonStyle, GUILayout.Height(34)))
-                Import(selected.Path);
+                Import(selected.Id);
         }
 
         EditorGUILayout.Space();
-    }
-
-    private void DrawColumnHeaders()
-    {
-        Rect row = GUILayoutUtility.GetRect(0f, 24f, GUILayout.ExpandWidth(true));
-
-        // Rows are narrower when the list has a scrollbar.
-        if (_rowWidth > 0f)
-            row.width = _rowWidth;
-
-        foreach (Column column in Enum.GetValues(typeof(Column)))
-        {
-            string arrow = column != _sortColumn ? string.Empty : _isDescending ? " \u25BC" : " \u25B2";
-            if (!GUI.Button(GetColumnRect(row, column), column + arrow, SchematicManager.ColumnHeaderStyle))
-                continue;
-
-            // Names start from A, but the biggest and the newest schematics are more useful at the top.
-            _isDescending = column == _sortColumn ? !_isDescending : column != Column.Name;
-            _sortColumn = column;
-            Sort();
-
-            // The list has already been read for this event.
-            GUIUtility.ExitGUI();
-        }
-    }
-
-    private static Rect GetColumnRect(Rect row, Column column)
-    {
-        const float blocksWidth = 110f;
-        const float dateWidth = 150f;
-
-        return column switch
-        {
-            Column.Name => new Rect(row.x, row.y, row.width - blocksWidth - dateWidth, row.height),
-            Column.Blocks => new Rect(row.xMax - blocksWidth - dateWidth, row.y, blocksWidth, row.height),
-            _ => new Rect(row.xMax - dateWidth, row.y, dateWidth, row.height),
-        };
-    }
-
-    private void DrawEntry(Entry entry, bool isOdd)
-    {
-        Rect row = GUILayoutUtility.GetRect(0f, 28f, GUILayout.ExpandWidth(true));
-
-        if (entry.Path == _selectedPath)
-            EditorGUI.DrawRect(row, SelectedColor);
-        else if (isOdd)
-            EditorGUI.DrawRect(row, OddColor);
-
-        GUI.Label(GetColumnRect(row, Column.Name), new GUIContent(entry.Name, entry.Path), SchematicManager.CellStyle);
-        GUI.Label(GetColumnRect(row, Column.Blocks), entry.BlockCount?.ToString() ?? ".zip", SchematicManager.CellStyle);
-        GUI.Label(GetColumnRect(row, Column.Date), entry.Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), SchematicManager.CellStyle);
-
-        Event current = Event.current;
-        if (current.type == EventType.Repaint && _rowWidth != row.width)
-        {
-            // The column headers are already drawn with the old width.
-            _rowWidth = row.width;
-            _window.Repaint();
-        }
-
-        if (current.type != EventType.MouseDown || current.button != 0 || !row.Contains(current.mousePosition))
-            return;
-
-        _selectedPath = entry.Path;
-
-        if (current.clickCount == 2)
-            Import(entry.Path);
-
-        current.Use();
-        _window.Repaint();
     }
 
     private void HandleDrop()
@@ -246,22 +130,24 @@ public class SchematicImportTab
     // Importing changes the scene and can take long, so wait until the window is drawn.
     private void Import(params string[] paths) => EditorApplication.delayCall += () =>
     {
-        int count = 0;
+        List<string> names = new();
+        bool isSuccess = true;
+
         foreach (string path in paths)
         {
             try
             {
-                if (Decompiler.Import(path))
-                    count++;
+                isSuccess &= Decompiler.Import(path, names);
             }
             catch (Exception exception)
             {
+                isSuccess = false;
                 Debug.LogException(exception);
             }
         }
 
         if (_window != null)
-            _window.ShowNotification(new GUIContent(count == paths.Length ? "Imported!" : "Import failed. See the Console."));
+            SchematicManager.ShowResult(_window, "Imported", names, isSuccess);
     };
 
     // File managers can copy a path in quotes or as a link.

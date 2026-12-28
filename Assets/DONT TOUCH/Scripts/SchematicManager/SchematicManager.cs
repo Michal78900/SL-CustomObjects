@@ -1,6 +1,9 @@
 ﻿using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using DONT_TOUCH.Scripts.Modifiers;
 using UnityEditor;
 using UnityEngine;
@@ -10,6 +13,7 @@ public class SchematicManager : EditorWindow
 {
     private enum Tab
     {
+        Export,
         Import,
         Settings,
     }
@@ -28,7 +32,7 @@ public class SchematicManager : EditorWindow
     }
 
     [MenuItem("SchematicManager/Compile all _F6")]
-    private static void CompileAllButton()
+    public static void CompileAllButton()
     {
         Debug.ClearDeveloperConsole();
 
@@ -45,12 +49,13 @@ public class SchematicManager : EditorWindow
     }
 
     [MenuItem("SchematicManager/Open schematics directory")]
-    private static void OpenDirectory()
+    public static void OpenDirectory()
     {
-        if (!Directory.Exists(Config.ExportPath))
-            Directory.CreateDirectory(Config.ExportPath);
+        string path = Config.GetOutputPath();
+        if (!Directory.Exists(path))
+            Directory.CreateDirectory(path);
 
-        System.Diagnostics.Process.Start(Config.ExportPath);
+        System.Diagnostics.Process.Start(path);
     }
 
     private static void LogPlayModeState(PlayModeStateChange state)
@@ -74,14 +79,73 @@ public class SchematicManager : EditorWindow
 
     private static void CompileAll()
     {
-        foreach (Schematic schematic in FindObjectsOfType<Schematic>())
+        Schematic[] schematics = FindObjectsOfType<Schematic>();
+        Schematic[] turnedOn = schematics.Where(x => x.ExportWithAll).ToArray();
+
+        if (schematics.Length == 0)
+            Debug.LogWarning("Nothing was exported, because there are no active schematics in the scene.");
+        else if (turnedOn.Length == 0)
+            Debug.LogWarning("Nothing was exported, because all schematics are unchecked. Check them in the menu SchematicManager > Export.");
+        else
+            Compile(turnedOn);
+    }
+
+    /// <summary>
+    /// Exports the schematics. A problem with one of them doesn't stop the others.
+    /// </summary>
+    public static void Compile(params Schematic[] schematics)
+    {
+        List<string> names = new();
+        foreach (Schematic schematic in schematics)
         {
-            schematic.CompileSchematic();
+            try
+            {
+                if (schematic.CompileSchematic())
+                    names.Add(schematic.name);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"<color=red><b>{schematic.name}</b> was not exported!</color>", schematic);
+                Debug.LogException(exception, schematic);
+            }
         }
 
-        if (Config.OpenDirectoryAfterCompiling)
+        foreach (SchematicManager window in Resources.FindObjectsOfTypeAll<SchematicManager>())
+        {
+            window.Refresh();
+            ShowResult(window, "Exported", names, names.Count == schematics.Length);
+        }
+
+        if (Config.OpenDirectoryAfterCompiling && names.Count > 0)
             OpenDirectory();
     }
+
+    /// <summary>
+    /// Shows a message like "Imported ColorTest" in the window.
+    /// </summary>
+    public static void ShowResult(EditorWindow window, string action, List<string> names, bool isSuccess)
+    {
+        // A long list wouldn't fit in the window.
+        string text = names.Count switch
+        {
+            0 => $"Nothing was {action.ToLowerInvariant()}",
+            <= 3 => $"{action} <b>{string.Join("</b>, <b>", names)}</b>",
+            _ => $"{action} <b>{names.Count}</b> schematics",
+        };
+
+        // Notifications have rich text turned off, and the style that they use isn't public.
+        PropertyInfo property = typeof(EditorStyles).GetProperty("notificationText", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        if (property?.GetValue(null) is GUIStyle style)
+            style.richText = true;
+        else
+            text = text.Replace("<b>", string.Empty).Replace("</b>", string.Empty);
+
+        // The text gets smaller when a line doesn't fit in the window, so keep the lines short.
+        window.ShowNotification(new GUIContent(isSuccess ? text : $"{text}.\nThere were errors, see the Console."));
+    }
+
+    [MenuItem("SchematicManager/Export")]
+    private static void ShowExport() => ShowWindow(Tab.Export);
 
     [MenuItem("SchematicManager/Import Schematic/Choose from list")]
     private static void ShowImport() => ShowWindow(Tab.Import);
@@ -98,12 +162,26 @@ public class SchematicManager : EditorWindow
 
     private void OnEnable()
     {
+        _exportTab = new SchematicExportTab(this);
         _importTab = new SchematicImportTab(this);
-        _importTab.Refresh();
+        Refresh();
     }
 
     // The files can change when the user is in another window.
-    private void OnFocus() => _importTab?.Refresh();
+    private void OnFocus() => Refresh();
+
+    private void OnHierarchyChange()
+    {
+        _exportTab?.Refresh();
+        Repaint();
+    }
+
+    private void Refresh()
+    {
+        _exportTab?.Refresh();
+        _importTab?.Refresh();
+        Repaint();
+    }
 
     private void OnGUI()
     {
@@ -111,10 +189,20 @@ public class SchematicManager : EditorWindow
         DrawTabs();
         EditorGUILayout.Space();
 
-        if (_tab == Tab.Import)
-            _importTab.Draw();
-        else
-            DrawSettings();
+        switch (_tab)
+        {
+            case Tab.Export:
+                _exportTab.Draw();
+                break;
+
+            case Tab.Import:
+                _importTab.Draw();
+                break;
+
+            case Tab.Settings:
+                DrawSettings();
+                break;
+        }
     }
 
     // GUILayout.Toolbar ignores the font size.
@@ -191,7 +279,7 @@ public class SchematicManager : EditorWindow
 
         _prevConfig = _prevConfig.CopyProperties(Config);
         File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(Config, Formatting.Indented));
-        _importTab.Refresh();
+        Refresh();
     }
 
     // The default text of the editor is too small for a list.
@@ -253,5 +341,6 @@ public class SchematicManager : EditorWindow
     private static Config _prevConfig;
 
     [SerializeField] private Tab _tab;
+    private SchematicExportTab _exportTab;
     private SchematicImportTab _importTab;
 }

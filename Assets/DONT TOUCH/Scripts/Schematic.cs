@@ -12,16 +12,40 @@ public class Schematic : SchematicBlock
 {
     public override BlockType BlockType => BlockType.Schematic;
 
-    public void CompileSchematic()
+    [Tooltip("Turn this off to skip this schematic when all schematics are exported (F6).")]
+    public bool ExportWithAll = true;
+
+    /// <summary>
+    /// Exports the schematic to the output directory. The previous version is replaced only if everything succeeds.
+    /// </summary>
+    /// <returns>False if the schematic can't be exported. The reason is in the console.</returns>
+    public bool CompileSchematic()
     {
         ValidateTeleportIds();
 
-        // The output folder is deleted first, so check this before anything is lost.
         if (!ValidateAnimators())
-            return;
+            return false;
 
-        SetupOutput(out string schematicDirectoryPath);
+        string temporaryPath = Path.GetFullPath(FileUtil.GetUniqueTempPathInProject());
+        string schematicDirectoryPath = Path.Combine(temporaryPath, name);
+        Directory.CreateDirectory(schematicDirectoryPath);
 
+        try
+        {
+            CreateFiles(schematicDirectoryPath);
+            SaveOutput(schematicDirectoryPath);
+        }
+        finally
+        {
+            Directory.Delete(temporaryPath, true);
+        }
+
+        Debug.Log($"<color=#00FF00><b>{name}</b> has been successfully compiled!</color>");
+        return true;
+    }
+
+    private void CreateFiles(string schematicDirectoryPath)
+    {
         int rootObjectId = transform.GetInstanceID();
         BlockList.RootObjectId = rootObjectId;
         BlockList.Blocks.Clear();
@@ -66,15 +90,6 @@ public class Schematic : SchematicBlock
             File.WriteAllText(Path.Combine(schematicDirectoryPath, $"{name}-Rigidbodies.json"),
                 JsonConvert.SerializeObject(RigidbodyDictionary, Formatting.Indented,
                     new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
-
-        if (Config.ZipCompiledSchematics)
-        {
-            System.IO.Compression.ZipFile.CreateFromDirectory(schematicDirectoryPath, $"{schematicDirectoryPath}.zip",
-                System.IO.Compression.CompressionLevel.Optimal, true);
-            Directory.Delete(schematicDirectoryPath, true);
-        }
-
-        Debug.Log($"<color=#00FF00><b>{name}</b> has been successfully compiled!</color>");
     }
 
     private static void BuildAnimatorBundle(RuntimeAnimatorController controller, string schematicDirectoryPath)
@@ -87,9 +102,11 @@ public class Schematic : SchematicBlock
             if (source != null)
                 assets.Add(source);
 
-            BuildPipeline.BuildAssetBundle(converted, assets.ToArray(),
-                Path.Combine(schematicDirectoryPath, controller.name),
-                AssetBundleBuildOptions, EditorUserBuildSettings.activeBuildTarget);
+            string path = Path.Combine(schematicDirectoryPath, controller.name);
+            BuildPipeline.BuildAssetBundle(converted, assets.ToArray(), path, AssetBundleBuildOptions, EditorUserBuildSettings.activeBuildTarget);
+
+            if (!File.Exists(path))
+                throw new Exception($"Couldn't export the animations of \"{controller.name}\". The reason should be above in the console.");
         }
         finally
         {
@@ -154,21 +171,31 @@ public class Schematic : SchematicBlock
         }
     }
 
-    private void SetupOutput(out string schematicDirectoryPath)
+    private void SaveOutput(string schematicDirectoryPath)
     {
-        string parentDirectoryPath = Directory.Exists(Config.ExportPath) ? Config.ExportPath : Config.DefaultExportPath;
-        schematicDirectoryPath = Path.Combine(parentDirectoryPath, name);
+        string outputPath = Path.Combine(Config.GetOutputPath(), name);
+        string temporaryZipPath = $"{schematicDirectoryPath}.zip";
 
-        if (!Directory.Exists(parentDirectoryPath))
-            Directory.CreateDirectory(parentDirectoryPath);
+        if (Config.ZipCompiledSchematics)
+            System.IO.Compression.ZipFile.CreateFromDirectory(schematicDirectoryPath, temporaryZipPath, System.IO.Compression.CompressionLevel.Optimal, true);
 
-        if (Directory.Exists(schematicDirectoryPath))
-            DeleteDirectory(schematicDirectoryPath);
+        // Everything is ready, so the previous version can be deleted.
+        if (Directory.Exists(outputPath))
+            DeleteDirectory(outputPath);
 
-        if (File.Exists($"{schematicDirectoryPath}.zip"))
-            File.Delete($"{schematicDirectoryPath}.zip");
+        if (File.Exists($"{outputPath}.zip"))
+            File.Delete($"{outputPath}.zip");
 
-        Directory.CreateDirectory(schematicDirectoryPath);
+        if (Config.ZipCompiledSchematics)
+        {
+            Directory.CreateDirectory(Config.GetOutputPath());
+            File.Copy(temporaryZipPath, $"{outputPath}.zip");
+            return;
+        }
+
+        Directory.CreateDirectory(outputPath);
+        foreach (string file in Directory.GetFiles(schematicDirectoryPath))
+            File.Copy(file, Path.Combine(outputPath, Path.GetFileName(file)));
     }
 
     private static void DeleteDirectory(string path)

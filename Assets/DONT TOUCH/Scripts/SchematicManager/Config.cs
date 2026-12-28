@@ -27,6 +27,11 @@ public class Config
 
     public bool ZipCompiledSchematics { get; set; } = false;
 
+    /// <summary>
+    /// Gets the directory where schematics are really saved, because the chosen one may not exist anymore.
+    /// </summary>
+    public string GetOutputPath() => Directory.Exists(ExportPath) ? ExportPath : DefaultExportPath;
+
     public bool HasSameSettings(Config other) =>
         OpenDirectoryAfterCompiling == other.OpenDirectoryAfterCompiling &&
         ExportPath == other.ExportPath &&
