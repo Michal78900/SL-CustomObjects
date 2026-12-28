@@ -48,22 +48,22 @@ public class AssetBundleDump
         private Node Content => Children.Count == 1 && Children[0].Name == "data" && Children[0].Children.All(x => x.Name != "size") ? Children[0] : this;
     }
 
-    private static readonly Regex ObjectRegex = new Regex(@"^ID: (-?\d+) \(ClassID: (\d+)\)");
-    private static readonly Regex NumbersRegex = new Regex(@"^(\t*)data \([^()]+\) #\d+: (.*)$");
-    private static readonly Regex FieldRegex = new Regex(@"^(\t+)(\S+) (.*?) ?\([^()]*\)$");
+    private static readonly Regex ObjectRegex = new(@"^ID: (-?\d+) \(ClassID: (\d+)\)");
+    private static readonly Regex NumbersRegex = new(@"^(\t*)data \([^()]+\) #\d+: (.*)$");
+    private static readonly Regex FieldRegex = new(@"^(\t+)(\S+) (.*?) ?\([^()]*\)$");
 
-    private readonly List<(long Id, int ClassId, Node Node)> _objects = new List<(long, int, Node)>();
+    private readonly List<(long Id, int ClassId, Node Node)> _objects = new();
 
     private AssetBundleDump(IEnumerable<string> lines)
     {
-        List<Node> parents = new List<Node>();
+        List<Node> parents = new();
 
         foreach (string line in lines)
         {
             Match match = ObjectRegex.Match(line);
             if (match.Success)
             {
-                parents = new List<Node> { new Node { Name = line } };
+                parents = new List<Node> { new() { Name = line } };
                 _objects.Add((long.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), parents[0]));
                 continue;
             }
@@ -87,7 +87,7 @@ public class AssetBundleDump
             if (value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"')
                 value = value.Substring(1, value.Length - 2);
 
-            Node node = new Node { Name = match.Groups[2].Value, Value = value };
+            Node node = new() { Name = match.Groups[2].Value, Value = value };
             parent.Children.Add(node);
 
             parents.RemoveRange(depth, parents.Count - depth);
@@ -99,7 +99,7 @@ public class AssetBundleDump
 
     public Node Get(int classId, string id) => _objects.FirstOrDefault(x => x.ClassId == classId && x.Id.ToString() == id).Node;
 
-    public static AssetBundleDump FromText(string path) => new AssetBundleDump(File.ReadLines(path));
+    public static AssetBundleDump FromText(string path) => new(File.ReadLines(path));
 
     /// <param name="bundlePath">The bundle to read. It isn't changed.</param>
     /// <param name="toolsPath">The folder with WebExtract and binary2text.</param>
@@ -154,7 +154,7 @@ public class AssetBundleDump
         float stop = muscleClip["m_StopTime"].Float;
         IEnumerable<List<Keyframe>> constant = data["m_ConstantClip"]["data"].Numbers
             .Select(ParseFloat)
-            .Select(x => new List<Keyframe> { new Keyframe(start, x, 0f, 0f), new Keyframe(stop, x, 0f, 0f) });
+            .Select(x => new List<Keyframe> { new(start, x, 0f, 0f), new(stop, x, 0f, 0f) });
 
         return streamed.Concat(dense).Concat(constant).ToArray();
     }

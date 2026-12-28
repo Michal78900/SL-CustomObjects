@@ -27,6 +27,7 @@ public class Schematic : SchematicBlock
         BlockList.Blocks.Clear();
         RigidbodyDictionary.Clear();
         HashSet<RuntimeAnimatorController> builtControllers = new();
+        HashSet<PrimitiveComponent> animatedPrimitives = AnimationConverter.GetAnimatedPrimitives(this);
 
         if (TryGetComponent(out Rigidbody rigidbody))
             RigidbodyDictionary.Add(rootObjectId, new SerializableRigidbody(rigidbody));
@@ -38,6 +39,9 @@ public class Schematic : SchematicBlock
 
             SchematicBlockData data = new();
             block.Compile(data);
+
+            if (block is PrimitiveComponent primitive && animatedPrimitives.Contains(primitive))
+                data.Properties.Add("Animated", true);
 
             if (block.TryGetComponent(out Animator animator) && animator.runtimeAnimatorController != null)
             {
@@ -77,18 +81,20 @@ public class Schematic : SchematicBlock
     {
         try
         {
-            List<UnityEngine.Object> assets = new List<UnityEngine.Object>(controller.animationClips);
+            RuntimeAnimatorController converted = AnimationConverter.Create(controller);
+            List<UnityEngine.Object> assets = new(converted.animationClips);
             TextAsset source = AnimationSource.Create(controller);
             if (source != null)
                 assets.Add(source);
 
-            BuildPipeline.BuildAssetBundle(controller, assets.ToArray(),
+            BuildPipeline.BuildAssetBundle(converted, assets.ToArray(),
                 Path.Combine(schematicDirectoryPath, controller.name),
                 AssetBundleBuildOptions, EditorUserBuildSettings.activeBuildTarget);
         }
         finally
         {
             AnimationSource.Delete();
+            AnimationConverter.Delete();
         }
     }
 
@@ -134,7 +140,7 @@ public class Schematic : SchematicBlock
 
     private void ValidateTeleportIds()
     {
-        Dictionary<string, TeleportComponent> seen = new Dictionary<string, TeleportComponent>();
+        Dictionary<string, TeleportComponent> seen = new();
 
         foreach (TeleportComponent teleport in GetComponentsInChildren<TeleportComponent>())
         {
@@ -184,10 +190,12 @@ public class Schematic : SchematicBlock
         Directory.Delete(path, false);
     }
 
-    internal readonly SchematicObjectDataList BlockList = new SchematicObjectDataList();
-    internal readonly Dictionary<int, SerializableRigidbody> RigidbodyDictionary = new Dictionary<int, SerializableRigidbody>();
+    internal readonly SchematicObjectDataList BlockList = new();
+    internal readonly Dictionary<int, SerializableRigidbody> RigidbodyDictionary = new();
 
-    private static BuildAssetBundleOptions AssetBundleBuildOptions => BuildAssetBundleOptions.ChunkBasedCompression |
+    // Dependencies are the component that animations of primitives change and the controller that an override controller is based on.
+    private static BuildAssetBundleOptions AssetBundleBuildOptions => BuildAssetBundleOptions.CollectDependencies |
+                                                                      BuildAssetBundleOptions.ChunkBasedCompression |
                                                                       BuildAssetBundleOptions.ForceRebuildAssetBundle |
                                                                       BuildAssetBundleOptions.StrictMode;
 

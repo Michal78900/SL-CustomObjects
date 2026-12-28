@@ -40,7 +40,7 @@ public static class AnimationSource
     public static TextAsset Create(RuntimeAnimatorController controller)
     {
         string controllerPath = AssetDatabase.GetAssetPath(controller);
-        List<SourceFile> files = new List<SourceFile>();
+        List<SourceFile> files = new();
 
         // Clips can also come from models (e.g. .fbx), which have no text form.
         bool canSave = HasSource(controllerPath) && controller.animationClips.All(x => HasSource(AssetDatabase.GetAssetPath(x)));
@@ -62,7 +62,7 @@ public static class AnimationSource
             return null;
         }
 
-        SourceData data = new SourceData { ControllerGuid = AssetDatabase.AssetPathToGUID(controllerPath), Files = files };
+        SourceData data = new() { ControllerGuid = AssetDatabase.AssetPathToGUID(controllerPath), Files = files };
         File.WriteAllText(AssetPath, JsonConvert.SerializeObject(data));
         AssetDatabase.ImportAsset(AssetPath, ImportAssetOptions.ForceSynchronousImport);
 

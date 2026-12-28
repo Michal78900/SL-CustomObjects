@@ -14,10 +14,10 @@ using Node = AssetBundleDump.Node;
 /// </summary>
 public class AnimationRecovery
 {
-    // Indexes from this one up mean a state machine, not a state.
+    // Unity saves the target of a transition as one number: a state, or a state machine if it's 30000 or more.
     private const uint StateMachineIndex = 30000;
 
-    private static readonly Dictionary<uint, string[]> TransformProperties = new Dictionary<uint, string[]>
+    private static readonly Dictionary<uint, string[]> TransformProperties = new()
     {
         { 1, new[] { "m_LocalPosition.x", "m_LocalPosition.y", "m_LocalPosition.z" } },
         { 2, new[] { "m_LocalRotation.x", "m_LocalRotation.y", "m_LocalRotation.z", "m_LocalRotation.w" } },
@@ -29,9 +29,9 @@ public class AnimationRecovery
     private readonly GameObject[] _targets;
 
     // The bundle stores hashes instead of names.
-    private readonly Dictionary<uint, string> _names = new Dictionary<uint, string>();
-    private readonly Dictionary<uint, string> _paths = new Dictionary<uint, string>();
-    private readonly HashSet<string> _problems = new HashSet<string>();
+    private readonly Dictionary<uint, string> _names = new();
+    private readonly Dictionary<uint, string> _paths = new();
+    private readonly HashSet<string> _problems = new();
 
     private AnimationRecovery(AssetBundleDump dump, GameObject[] targets)
     {
@@ -66,7 +66,7 @@ public class AnimationRecovery
         {
             string toolsPath = Path.Combine(EditorApplication.applicationContentsPath, "Tools");
             AssetBundleDump dump = AssetBundleDump.FromBundle(bundlePath, toolsPath, workingDirectory);
-            AnimationRecovery recovery = new AnimationRecovery(dump, targets);
+            AnimationRecovery recovery = new(dump, targets);
             controller = recovery.Recover(folder, name);
 
             Debug.Log($"Animations recovered in {AssetDatabase.GetAssetPath(controller)}");
@@ -94,10 +94,15 @@ public class AnimationRecovery
             _names[pair["first"].UInt] = pair["second"].Value;
 
         // Read all clips before saving anything.
-        List<AnimationClip> clips = source["m_AnimationClips"].Children.Where(x => x.Name == "data")
-            .Select(x => _dump.Get(AssetBundleDump.AnimationClipId, x["m_PathID"].Value))
-            .Select(x => x == null ? null : CreateClip(x))
-            .ToList();
+        List<string> clipIds = source["m_AnimationClips"].Children.Where(x => x.Name == "data").Select(x => x["m_PathID"].Value).ToList();
+
+        // A clip used in more than one place is also on the list more than once.
+        Dictionary<string, AnimationClip> clipFromId = clipIds.Distinct().ToDictionary(x => x, x =>
+        {
+            Node clip = _dump.Get(AssetBundleDump.AnimationClipId, x);
+            return clip == null ? null : CreateClip(clip);
+        });
+        List<AnimationClip> clips = clipIds.Select(x => clipFromId[x]).ToList();
 
         Directory.CreateDirectory(folder);
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -119,7 +124,7 @@ public class AnimationRecovery
 
     private AnimationClip CreateClip(Node source)
     {
-        AnimationClip clip = new AnimationClip
+        AnimationClip clip = new()
         {
             name = source["m_Name"].Value,
             frameRate = source["m_SampleRate"].Float,
@@ -127,6 +132,7 @@ public class AnimationRecovery
         };
 
         List<Keyframe>[] curves = AssetBundleDump.ReadCurves(source);
+        Dictionary<EditorCurveBinding, AnimationCurve> newCurves = new();
         int index = 0;
 
         foreach (Node binding in source["m_ClipBindingConstant"]["genericBindings"].Children.Where(x => x.Name == "data"))
@@ -148,11 +154,11 @@ public class AnimationRecovery
             else if (isTransform)
             {
                 for (int i = 0; i < curveCount; i++)
-                    SetCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), properties[i]), curves[index + i]);
+                    newCurves[EditorCurveBinding.FloatCurve(path, typeof(Transform), properties[i])] = CreateCurve(curves[index + i]);
             }
             else if (TryGetProperty(path, binding, out EditorCurveBinding property))
             {
-                SetCurve(clip, property, curves[index]);
+                newCurves[property] = CreateCurve(curves[index]);
             }
             else
             {
@@ -161,6 +167,9 @@ public class AnimationRecovery
 
             index += curveCount;
         }
+
+        // Adding curves one by one is slow in big animations.
+        AnimationUtility.SetEditorCurves(clip, newCurves.Keys.ToArray(), newCurves.Values.ToArray());
 
         Node muscleClip = source["m_MuscleClip"];
         AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
@@ -177,9 +186,9 @@ public class AnimationRecovery
         return clip;
     }
 
-    private static void SetCurve(AnimationClip clip, EditorCurveBinding binding, List<Keyframe> keys)
+    private static AnimationCurve CreateCurve(List<Keyframe> keys)
     {
-        AnimationCurve curve = new AnimationCurve(keys.ToArray());
+        AnimationCurve curve = new(keys.ToArray());
         for (int i = 0; i < keys.Count; i++)
         {
             // Otherwise the editor would smooth the key after changing it.
@@ -193,7 +202,7 @@ public class AnimationRecovery
                 AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
         }
 
-        AnimationUtility.SetEditorCurve(clip, binding, curve);
+        return curve;
     }
 
     // Finds a property with the same hash among everything that can be animated on the object.
@@ -211,9 +220,15 @@ public class AnimationRecovery
             if (child == null)
                 continue;
 
+            string primitiveProperty = child.TryGetComponent(out PrimitiveComponent _) ? GetPrimitiveProperty(typeId, attribute) : null;
+
             foreach (EditorCurveBinding candidate in AnimationUtility.GetAnimatableBindings(child.gameObject, target))
             {
-                if (GetTypeId(candidate.type) != typeId || GetHash(candidate.propertyName) != attribute)
+                bool isSame = primitiveProperty != null
+                    ? candidate.type == typeof(PrimitiveComponent) && candidate.propertyName == primitiveProperty
+                    : GetTypeId(candidate.type) == typeId && GetHash(candidate.propertyName) == attribute;
+
+                if (!isSame)
                     continue;
 
                 property = candidate;
@@ -225,6 +240,10 @@ public class AnimationRecovery
         return false;
     }
 
+    // The exported animation changes components of the game, so find out which property of PrimitiveComponent it was.
+    private static string GetPrimitiveProperty(int typeId, uint attribute) =>
+        AnimationConverter.Properties.FirstOrDefault(x => x.Value.Any(y => GetTypeId(y.Type) == typeId && GetHash(y.Name) == attribute)).Key;
+
     private static int GetTypeId(Type type)
     {
         if (type == typeof(GameObject))
@@ -232,6 +251,12 @@ public class AnimationRecovery
 
         if (type == typeof(MeshRenderer))
             return 23;
+
+        if (type == typeof(MeshCollider))
+            return 64;
+
+        if (type == typeof(BoxCollider))
+            return 65;
 
         if (type == typeof(Light))
             return 108;
@@ -246,7 +271,7 @@ public class AnimationRecovery
         foreach (Node value in source["m_Values"]["m_ValueArray"].Children.Where(x => x.Name == "data"))
         {
             int index = value["m_Index"].Int;
-            AnimatorControllerParameter parameter = new AnimatorControllerParameter
+            AnimatorControllerParameter parameter = new()
             {
                 name = GetName(value["m_ID"].UInt),
                 type = (AnimatorControllerParameterType)value["m_Type"].Int,
@@ -300,10 +325,10 @@ public class AnimationRecovery
 
     private void AddStates(AnimatorStateMachine root, string rootPath, Node source, List<AnimationClip> clips)
     {
-        Dictionary<string, AnimatorStateMachine> stateMachines = new Dictionary<string, AnimatorStateMachine> { { rootPath, root } };
+        Dictionary<string, AnimatorStateMachine> stateMachines = new() { { rootPath, root } };
         List<Node> stateNodes = source["m_StateConstantArray"].Items.ToList();
         List<Node> selectors = source["m_SelectorStateConstantArray"].Items.ToList();
-        List<(AnimatorState State, AnimatorStateMachine Parent)> states = new List<(AnimatorState, AnimatorStateMachine)>();
+        List<(AnimatorState State, AnimatorStateMachine Parent)> states = new();
 
         AnimatorStateMachine GetStateMachine(string path)
         {
