@@ -68,17 +68,26 @@ public class SchematicExportTab
                 SchematicManager.OpenDirectory();
         }
 
+        if (SchematicUpload.IsConfigured)
+        {
+            using (new EditorGUI.DisabledScope(count == 0))
+            {
+                if (GUILayout.Button("Export and upload to the server", SchematicManager.ButtonStyle, GUILayout.Height(34)))
+                    EditorApplication.delayCall += SchematicManager.CompileAllAndUpload;
+            }
+        }
+
         EditorGUILayout.Space();
     }
 
     private static void DrawUploadHint()
     {
-        // The schematics are already saved on a server.
-        if (SchematicManager.Config.ExportPath.Replace('\\', '/').TrimEnd('/').EndsWith("MER/Schematics"))
+        // The schematics are already saved on a server, or can be uploaded to it with the button below.
+        if (SchematicUpload.IsConfigured || SchematicManager.Config.ExportPath.Replace('\\', '/').TrimEnd('/').EndsWith("MER/Schematics"))
             return;
 
         string files = SchematicManager.Config.ZipCompiledSchematics ? "unzip the exported files" : "copy the exported folders";
-        GUILayout.Label($"To use them in the game, {files} to LabAPI/configs/MER/Schematics on your server.", SchematicManager.WrappedTextStyle);
+        GUILayout.Label($"To use them in the game, {files} to LabAPI/configs/MER/Schematics on your server, or enter its SFTP details in Settings.", SchematicManager.WrappedTextStyle);
     }
 
     private static DateTime? GetLastExport(string name)

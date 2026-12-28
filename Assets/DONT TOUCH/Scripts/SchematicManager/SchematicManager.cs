@@ -77,8 +77,21 @@ public class SchematicManager : EditorWindow
         CompileAll();
     }
 
+    /// <summary>
+    /// Exports all checked schematics and uploads them to the server.
+    /// </summary>
+    public static void CompileAllAndUpload()
+    {
+        // Modifiers are applied in play mode, and only this kind of variable is still there after entering it.
+        SessionState.SetBool(UploadKey, true);
+        CompileAllButton();
+    }
+
     private static void CompileAll()
     {
+        bool isUploading = SessionState.GetBool(UploadKey, false);
+        SessionState.EraseBool(UploadKey);
+
         Schematic[] schematics = FindObjectsOfType<Schematic>();
         Schematic[] turnedOn = schematics.Where(x => x.ExportWithAll).ToArray();
 
@@ -87,13 +100,24 @@ public class SchematicManager : EditorWindow
         else if (turnedOn.Length == 0)
             Debug.LogWarning("Nothing was exported, because all schematics are unchecked. Check them in the menu SchematicManager > Export.");
         else
-            Compile(turnedOn);
+            CompileAndUpload(turnedOn, isUploading);
+    }
+
+    private static void CompileAndUpload(Schematic[] schematics, bool isUploading)
+    {
+        List<string> names = Compile(schematics);
+        if (!isUploading || names.Count == 0 || !SchematicUpload.Upload(names))
+            return;
+
+        foreach (SchematicManager window in Resources.FindObjectsOfTypeAll<SchematicManager>())
+            ShowResult(window, "Uploaded", names, names.Count == schematics.Length);
     }
 
     /// <summary>
     /// Exports the schematics. A problem with one of them doesn't stop the others.
     /// </summary>
-    public static void Compile(params Schematic[] schematics)
+    /// <returns>Names of the exported schematics.</returns>
+    public static List<string> Compile(params Schematic[] schematics)
     {
         List<string> names = new();
         foreach (Schematic schematic in schematics)
@@ -118,6 +142,8 @@ public class SchematicManager : EditorWindow
 
         if (Config.OpenDirectoryAfterCompiling && names.Count > 0)
             OpenDirectory();
+
+        return names;
     }
 
     /// <summary>
@@ -200,7 +226,12 @@ public class SchematicManager : EditorWindow
                 break;
 
             case Tab.Settings:
-                DrawSettings();
+                using (EditorGUILayout.ScrollViewScope scrollView = new(_settingsScroll))
+                {
+                    _settingsScroll = scrollView.scrollPosition;
+                    DrawSettings();
+                }
+
                 break;
         }
     }
@@ -269,6 +300,9 @@ public class SchematicManager : EditorWindow
         Config.OpenDirectoryAfterCompiling = EditorGUILayout.ToggleLeft("Open schematics directory after compiling", Config.OpenDirectoryAfterCompiling, TextStyle, GUILayout.Height(24));
         Config.ZipCompiledSchematics = EditorGUILayout.ToggleLeft("Put compiled schematics directly into .zip archives", Config.ZipCompiledSchematics, TextStyle, GUILayout.Height(24));
 
+        EditorGUILayout.Space();
+        SchematicUpload.DrawSettings();
+
         SaveConfig();
     }
 
@@ -299,6 +333,13 @@ public class SchematicManager : EditorWindow
 
     public static GUIStyle WrappedTextStyle => _wrappedTextStyle ??= new GUIStyle(TextStyle) { wordWrap = true };
 
+    public static GUIStyle HintStyle => _hintStyle ??= new GUIStyle(WrappedTextStyle)
+    {
+        fontSize = 13,
+        richText = true,
+        normal = { textColor = EditorGUIUtility.isProSkin ? new Color(0.6f, 0.6f, 0.6f) : new Color(0.35f, 0.35f, 0.35f) },
+    };
+
     public static GUIStyle TextFieldStyle => _textFieldStyle ??= new GUIStyle(EditorStyles.textField) { fontSize = 14, alignment = TextAnchor.MiddleLeft };
 
     public static GUIStyle ButtonStyle => _buttonStyle ??= new GUIStyle(GUI.skin.button) { fontSize = 14, richText = true };
@@ -327,9 +368,11 @@ public class SchematicManager : EditorWindow
         }
     }
 
+    private const string UploadKey = "SchematicManager.UploadAfterCompiling";
     private static GUIStyle _headerStyle;
     private static GUIStyle _textStyle;
     private static GUIStyle _wrappedTextStyle;
+    private static GUIStyle _hintStyle;
     private static GUIStyle _cellStyle;
     private static GUIStyle _columnHeaderStyle;
     private static GUIStyle _textFieldStyle;
@@ -341,6 +384,7 @@ public class SchematicManager : EditorWindow
     private static Config _prevConfig;
 
     [SerializeField] private Tab _tab;
+    private Vector2 _settingsScroll;
     private SchematicExportTab _exportTab;
     private SchematicImportTab _importTab;
 }
