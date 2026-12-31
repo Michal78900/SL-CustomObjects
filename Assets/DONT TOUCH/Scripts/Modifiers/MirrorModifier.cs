@@ -39,10 +39,15 @@
             foreach (Transform child in block)
             {
                 // Models of lockers, doors and other blocks move with their block.
-                if (child.GetComponentInChildren<SchematicBlock>(true) != null)
+                if (!HasModel(block) || child.GetComponentInChildren<SchematicBlock>(true) != null)
                     MirrorBlock(child, ownMirror, mirror);
             }
         }
+
+        /// <summary>
+        /// If meshes under the object are parts of it. The ones under an Empty are separate objects.
+        /// </summary>
+        internal static bool HasModel(Transform block) => block.TryGetComponent(out SchematicBlock schematicBlock) && schematicBlock is not (EmptyComponent or Schematic);
 
         /// <summary>
         /// Gets the mirror that doesn't change the shape of the block. Together with the mirror of the parent it only turns the block.
@@ -61,13 +66,16 @@
             if (block.TryGetComponent(out PrimitiveComponent _) && block.tag is nameof(PrimitiveToyType.Triangle90) or nameof(PrimitiveToyType.Triangle90Solid))
                 return Triangle90Mirror;
 
+            if (block.TryGetComponent(out DoorComponent door) && door.DoorType == DoorType.CheckpointGate)
+                return CheckpointGateMirror;
+
             return Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
         }
 
         private static bool IsSymmetric(Transform block, Matrix4x4 mirror)
         {
             if (!block.TryGetComponent(out SchematicBlock schematicBlock))
-                return true;
+                return !block.TryGetComponent(out MeshFilter _);
 
             if (schematicBlock is not PrimitiveComponent)
                 return schematicBlock is Schematic or EmptyComponent or InteractableComponent or WaypointComponent;
@@ -89,5 +97,12 @@
             new Vector4(-1f, 0f, 0f, 0f),
             new Vector4(0f, 0f, 1f, 0f),
             new Vector4(-1f, -1f, 0f, 1f));
+
+        // The two doors stand sideways, from -3.58 to 1.31 on the Z axis. This swaps them.
+        private static readonly Matrix4x4 CheckpointGateMirror = new(
+            new Vector4(1f, 0f, 0f, 0f),
+            new Vector4(0f, 1f, 0f, 0f),
+            new Vector4(0f, 0f, -1f, 0f),
+            new Vector4(0f, 0f, -2.27f, 1f));
     }
 }

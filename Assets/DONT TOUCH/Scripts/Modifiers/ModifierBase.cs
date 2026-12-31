@@ -4,6 +4,7 @@
     using System.Linq;
     using UnityEditor;
     using UnityEngine;
+    using UnityEngine.Rendering;
 
     /// <summary>
     /// Modifiers on one object work from top to bottom, and each one gets the result of the previous one. Modifiers of the children work before the ones of the parent.
@@ -68,25 +69,43 @@
         /// </summary>
         private void PreviewModifier()
         {
-            List<(PrimitiveComponent Primitive, Matrix4x4 Matrix)> copies = new();
-            foreach (PrimitiveComponent primitive in GetComponentsInChildren<PrimitiveComponent>())
+            List<(MeshFilter Filter, Matrix4x4 Matrix)> copies = new();
+            foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
             {
-                List<Matrix4x4> places = GetPreviousPlaces(primitive.transform);
+                // Models of doors, lockers and other blocks are children of their block.
+                SchematicBlock block = filter.GetComponentInParent<SchematicBlock>();
+                if (block == null || filter.sharedMesh == null || !IsVisible(filter, block))
+                    continue;
+
+                Transform source = MirrorModifier.HasModel(block.transform) ? block.transform : filter.transform;
+                List<Matrix4x4> places = GetPreviousPlaces(source);
                 int previousCount = places.Count;
                 AddCopies(places, GetWorldChanges());
 
+                Matrix4x4 model = filter.transform == source ? Matrix4x4.identity : source.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 foreach (Matrix4x4 place in places.Skip(previousCount))
                 {
-                    Matrix4x4 matrix = place * primitive.transform.localToWorldMatrix;
-                    copies.Add((primitive, place.determinant < 0f ? matrix * MirrorModifier.GetShapeMirror(primitive.transform) : matrix));
+                    Matrix4x4 mirror = place.determinant < 0f ? MirrorModifier.GetShapeMirror(source) : Matrix4x4.identity;
+                    copies.Add((filter, place * source.localToWorldMatrix * mirror * model));
                 }
             }
 
-            // Gizmos cover the ones drawn before them, even the closer ones, so the farthest go first.
+            // Gizmos cover everything drawn before them, even if it's closer. Unity draws them later, so this hides the parts that are behind other copies.
+            if (DepthMaterial.SetPass(0))
+            {
+                foreach ((MeshFilter filter, Matrix4x4 matrix) in copies.Where(x => GetColor(x.Filter).a >= 1f))
+                    Graphics.DrawMeshNow(filter.sharedMesh, matrix);
+            }
+
+            // Transparent copies don't hide anything, so the farthest go first.
             Vector3 cameraPosition = Camera.current != null ? Camera.current.transform.position : Vector3.zero;
-            foreach ((PrimitiveComponent primitive, Matrix4x4 matrix) in copies.OrderByDescending(x => ((Vector3)x.Matrix.GetColumn(3) - cameraPosition).sqrMagnitude))
-                DrawPreview(primitive, matrix);
+            foreach ((MeshFilter filter, Matrix4x4 matrix) in copies.OrderByDescending(x => (x.Matrix.MultiplyPoint3x4(x.Filter.sharedMesh.bounds.center) - cameraPosition).sqrMagnitude))
+                DrawPreview(filter, matrix);
         }
+
+        // Primitives that are invisible in game are still shown in the preview.
+        private static bool IsVisible(MeshFilter filter, SchematicBlock block) =>
+            block is PrimitiveComponent || (filter.TryGetComponent(out MeshRenderer renderer) && renderer.enabled);
 
         /// <summary>
         /// Gets the places in which the block already is before this modifier, as changes in world space.
@@ -125,15 +144,45 @@
             }
         }
 
-        private static void DrawPreview(PrimitiveComponent primitive, Matrix4x4 matrix)
+        private static void DrawPreview(MeshFilter filter, Matrix4x4 matrix)
         {
-            Gizmos.color = primitive.Color;
+            Gizmos.color = GetColor(filter);
             Gizmos.matrix = matrix;
-            Gizmos.DrawMesh(primitive._filter.sharedMesh);
+            Gizmos.DrawMesh(filter.sharedMesh);
 
             // These shapes can't be seen from behind, so the outline shows where they are.
-            if (primitive.tag is nameof(PrimitiveToyType.Quad) or nameof(PrimitiveToyType.Plane) or nameof(PrimitiveToyType.Triangle) or nameof(PrimitiveToyType.Triangle90))
-                Gizmos.DrawWireMesh(primitive._filter.sharedMesh);
+            if (filter.tag is nameof(PrimitiveToyType.Quad) or nameof(PrimitiveToyType.Plane) or nameof(PrimitiveToyType.Triangle) or nameof(PrimitiveToyType.Triangle90))
+                Gizmos.DrawWireMesh(filter.sharedMesh);
         }
+
+        // Writes only depth, without any color. The depth is slightly farther, so the copies don't hide themselves.
+        private static Material DepthMaterial
+        {
+            get
+            {
+                if (_depthMaterial != null)
+                    return _depthMaterial;
+
+                _depthMaterial = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
+                _depthMaterial.SetInt("_SrcBlend", (int)BlendMode.Zero);
+                _depthMaterial.SetInt("_DstBlend", (int)BlendMode.One);
+                _depthMaterial.SetInt("_Cull", (int)CullMode.Back);
+                _depthMaterial.SetInt("_ZWrite", 1);
+                _depthMaterial.SetFloat("_ZBias", 1f);
+
+                return _depthMaterial;
+            }
+        }
+
+        private static Color GetColor(MeshFilter filter)
+        {
+            if (filter.TryGetComponent(out PrimitiveComponent primitive))
+                return primitive.Color;
+
+            Material material = filter.GetComponent<MeshRenderer>().sharedMaterial;
+            return material != null && material.HasProperty("_Color") ? material.color : Color.white;
+        }
+
+        private static Material _depthMaterial;
     }
 }
