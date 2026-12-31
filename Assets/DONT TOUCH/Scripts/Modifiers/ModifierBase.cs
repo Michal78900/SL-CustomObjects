@@ -7,11 +7,10 @@
     /// <summary>
     /// Modifiers on one object work from top to bottom, and each one gets the result of the previous one. Modifiers of the children work before the ones of the parent.
     /// </summary>
-    [ExecuteInEditMode]
     public abstract class ModifierBase : MonoBehaviour
     {
-        [Tooltip("Applies this modifier, the ones above it and the ones on children.")]
-        public bool Apply;
+        // Without this method Unity doesn't show the checkbox that hides the preview.
+        private void OnEnable() { }
 
         private void OnDrawGizmos()
         {
@@ -19,18 +18,6 @@
                 return;
 
             PreviewModifier();
-        }
-
-        private void Update()
-        {
-            if (!Apply)
-                return;
-
-            Apply = false;
-            GameObject copy = Instantiate(transform.root.gameObject);
-            copy.SetActive(false);
-
-            ApplyModifier();
         }
 
         /// <summary>
@@ -41,9 +28,7 @@
         /// <summary>
         /// Applies all modifiers of this object and its children.
         /// </summary>
-        internal void ApplyAll() => GetComponents<ModifierBase>().Last().ApplyModifier();
-
-        private void ApplyModifier()
+        internal void ApplyAll()
         {
             foreach (ModifierBase modifier in GetComponentsInChildren<ModifierBase>(true))
             {
@@ -52,21 +37,20 @@
                     modifier.ApplyAll();
             }
 
-            List<ModifierBase> applied = GetComponents<ModifierBase>().TakeWhile(x => x != this).Append(this).ToList();
             List<Matrix4x4> places = new() { Matrix4x4.identity };
-            foreach (ModifierBase modifier in applied)
+            foreach (ModifierBase modifier in GetComponents<ModifierBase>())
                 AddCopies(places, modifier.GetChanges());
 
             foreach (Matrix4x4 place in places.Skip(1))
             {
                 GameObject copy = Instantiate(gameObject, transform.parent);
-                foreach (ModifierBase modifier in copy.GetComponents<ModifierBase>().Take(applied.Count))
+                foreach (ModifierBase modifier in copy.GetComponents<ModifierBase>())
                     DestroyImmediate(modifier);
 
                 MirrorModifier.Move(copy.transform, place);
             }
 
-            foreach (ModifierBase modifier in applied)
+            foreach (ModifierBase modifier in GetComponents<ModifierBase>())
                 DestroyImmediate(modifier);
         }
 
@@ -75,6 +59,7 @@
         /// </summary>
         private void PreviewModifier()
         {
+            List<(PrimitiveComponent Primitive, Matrix4x4 Matrix)> copies = new();
             foreach (PrimitiveComponent primitive in GetComponentsInChildren<PrimitiveComponent>())
             {
                 List<Matrix4x4> places = GetPreviousPlaces(primitive.transform);
@@ -82,8 +67,16 @@
                 AddCopies(places, GetWorldChanges());
 
                 foreach (Matrix4x4 place in places.Skip(previousCount))
-                    DrawPreview(primitive, place);
+                {
+                    Matrix4x4 matrix = place * primitive.transform.localToWorldMatrix;
+                    copies.Add((primitive, place.determinant < 0f ? matrix * MirrorModifier.GetShapeMirror(primitive.transform) : matrix));
+                }
             }
+
+            // Gizmos cover the ones drawn before them, even the closer ones, so the farthest go first.
+            Vector3 cameraPosition = Camera.current != null ? Camera.current.transform.position : Vector3.zero;
+            foreach ((PrimitiveComponent primitive, Matrix4x4 matrix) in copies.OrderByDescending(x => ((Vector3)x.Matrix.GetColumn(3) - cameraPosition).sqrMagnitude))
+                DrawPreview(primitive, matrix);
         }
 
         /// <summary>
@@ -123,12 +116,8 @@
             }
         }
 
-        private static void DrawPreview(PrimitiveComponent primitive, Matrix4x4 place)
+        private static void DrawPreview(PrimitiveComponent primitive, Matrix4x4 matrix)
         {
-            Matrix4x4 matrix = place * primitive.transform.localToWorldMatrix;
-            if (place.determinant < 0f)
-                matrix *= MirrorModifier.GetShapeMirror(primitive.transform);
-
             Gizmos.color = primitive.Color;
             Gizmos.matrix = matrix;
             Gizmos.DrawMesh(primitive._filter.sharedMesh);
