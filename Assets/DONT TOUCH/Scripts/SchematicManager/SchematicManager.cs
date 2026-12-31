@@ -63,15 +63,11 @@ public class SchematicManager : EditorWindow
         if (state != PlayModeStateChange.EnteredPlayMode)
             return;
 
-        ModifierBase[] modifiers = FindObjectsOfType<ModifierBase>();
-        if (modifiers.Length > 0)
+        foreach (ModifierBase modifier in FindObjectsOfType<ModifierBase>())
         {
-            foreach (ModifierBase modifierBase in modifiers)
-            {
-                modifierBase.Apply = false;
-                modifierBase.ApplyModifier();
-                DestroyImmediate(modifierBase);
-            }
+            // Null means that it was already applied together with another one.
+            if (modifier != null)
+                modifier.ApplyAll();
         }
 
         CompileAll();
