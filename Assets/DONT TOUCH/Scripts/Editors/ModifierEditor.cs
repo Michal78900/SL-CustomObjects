@@ -3,14 +3,13 @@
     using System.Linq;
     using Modifiers;
     using UnityEditor;
-    using UnityEditor.SceneManagement;
     using UnityEngine;
 
     [CustomEditor(typeof(ModifierBase), true)]
     [CanEditMultipleObjects]
     public class ModifierEditor : Editor
     {
-        private const string ApplyTooltip = "Turns the whole preview into real blocks. Applies all modifiers on this object and its children. A disabled copy of the schematic is left in the scene as a backup.";
+        private const string ApplyTooltip = "Turns the whole preview into real blocks. Applies all modifiers on this object and its children. Can be undone with Ctrl+Z.";
 
         public override void OnInspectorGUI()
         {
@@ -33,21 +32,14 @@
 
         private void Apply()
         {
-            ModifierBase[] modifiers = targets.Cast<ModifierBase>().ToArray();
-            foreach (GameObject root in modifiers.Select(x => x.transform.root.gameObject).Distinct())
-                Instantiate(root).SetActive(false);
-
-            foreach (ModifierBase modifier in modifiers)
+            foreach (ModifierBase modifier in targets.Cast<ModifierBase>().ToArray())
             {
                 // Null means that it was already applied together with another one.
-                if (modifier == null)
-                    continue;
-
-                if (!Application.isPlaying)
-                    EditorSceneManager.MarkSceneDirty(modifier.gameObject.scene);
-
-                modifier.ApplyAll();
+                if (modifier != null)
+                    modifier.ApplyAll();
             }
+
+            Undo.SetCurrentGroupName("Apply modifiers");
         }
     }
 }

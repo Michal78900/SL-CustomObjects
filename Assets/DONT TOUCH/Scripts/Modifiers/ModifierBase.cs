@@ -2,6 +2,7 @@
 {
     using System.Collections.Generic;
     using System.Linq;
+    using UnityEditor;
     using UnityEngine;
 
     /// <summary>
@@ -48,10 +49,19 @@
                     DestroyImmediate(modifier);
 
                 MirrorModifier.Move(copy.transform, place);
+
+                // The export applies modifiers in play mode, where there is nothing to undo.
+                if (!Application.isPlaying)
+                    Undo.RegisterCreatedObjectUndo(copy, "Apply modifiers");
             }
 
             foreach (ModifierBase modifier in GetComponents<ModifierBase>())
-                DestroyImmediate(modifier);
+            {
+                if (Application.isPlaying)
+                    DestroyImmediate(modifier);
+                else
+                    Undo.DestroyObjectImmediate(modifier);
+            }
         }
 
         /// <summary>
