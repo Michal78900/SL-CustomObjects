@@ -36,7 +36,7 @@
             {
                 // Null means that it was already applied together with another one.
                 if (modifier != null)
-                    modifier.ApplyAll();
+                    modifier.ApplyAll(true);
             }
 
             Undo.SetCurrentGroupName("Apply modifiers");

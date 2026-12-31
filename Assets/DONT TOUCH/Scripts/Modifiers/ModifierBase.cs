@@ -29,13 +29,13 @@
         /// <summary>
         /// Applies all modifiers of this object and its children.
         /// </summary>
-        internal void ApplyAll()
+        internal void ApplyAll(bool canUndo)
         {
             foreach (ModifierBase modifier in GetComponentsInChildren<ModifierBase>(true))
             {
                 // Null means that it was already applied together with another one.
                 if (modifier != null && modifier.transform != transform)
-                    modifier.ApplyAll();
+                    modifier.ApplyAll(canUndo);
             }
 
             List<Matrix4x4> places = new() { Matrix4x4.identity };
@@ -50,17 +50,16 @@
 
                 MirrorModifier.Move(copy.transform, place);
 
-                // The export applies modifiers in play mode, where there is nothing to undo.
-                if (!Application.isPlaying)
+                if (canUndo)
                     Undo.RegisterCreatedObjectUndo(copy, "Apply modifiers");
             }
 
             foreach (ModifierBase modifier in GetComponents<ModifierBase>())
             {
-                if (Application.isPlaying)
-                    DestroyImmediate(modifier);
-                else
+                if (canUndo)
                     Undo.DestroyObjectImmediate(modifier);
+                else
+                    DestroyImmediate(modifier);
             }
         }
 

@@ -35,17 +35,7 @@ public class SchematicManager : EditorWindow
     public static void CompileAllButton()
     {
         Debug.ClearDeveloperConsole();
-
-        if (!EditorApplication.isPlayingOrWillChangePlaymode)
-        {
-            if (FindObjectsOfType<ModifierBase>().Length > 0)
-            {
-                EditorApplication.ExecuteMenuItem("Edit/Play");
-                return;
-            }
-        }
-
-        CompileAll();
+        CompileAll(false);
     }
 
     [MenuItem("SchematicManager/Open schematics directory")]
@@ -60,17 +50,8 @@ public class SchematicManager : EditorWindow
 
     private static void LogPlayModeState(PlayModeStateChange state)
     {
-        if (state != PlayModeStateChange.EnteredPlayMode)
-            return;
-
-        foreach (ModifierBase modifier in FindObjectsOfType<ModifierBase>())
-        {
-            // Null means that it was already applied together with another one.
-            if (modifier != null)
-                modifier.ApplyAll();
-        }
-
-        CompileAll();
+        if (state == PlayModeStateChange.EnteredPlayMode)
+            CompileAll(false);
     }
 
     /// <summary>
@@ -78,16 +59,12 @@ public class SchematicManager : EditorWindow
     /// </summary>
     public static void CompileAllAndUpload()
     {
-        // Modifiers are applied in play mode, and only this kind of variable is still there after entering it.
-        SessionState.SetBool(UploadKey, true);
-        CompileAllButton();
+        Debug.ClearDeveloperConsole();
+        CompileAll(true);
     }
 
-    private static void CompileAll()
+    private static void CompileAll(bool isUploading)
     {
-        bool isUploading = SessionState.GetBool(UploadKey, false);
-        SessionState.EraseBool(UploadKey);
-
         Schematic[] schematics = FindObjectsOfType<Schematic>();
         Schematic[] turnedOn = schematics.Where(x => x.ExportWithAll).ToArray();
 
@@ -116,31 +93,45 @@ public class SchematicManager : EditorWindow
     public static List<string> Compile(params Schematic[] schematics)
     {
         List<string> names = new();
-        List<SchematicProblem> problems = SchematicProblem.Find(schematics);
+        Schematic[] applied = schematics.Select(ApplyModifiers).ToArray();
 
-        foreach (SchematicProblem problem in problems)
+        try
         {
-            if (problem.IsError)
-                Debug.LogError($"<color=red><b>{problem.Schematic.name}</b> was not exported! {problem.Text}</color>", problem.Source);
-            else
-                Debug.LogWarning($"<b>{problem.Schematic.name}</b>: {problem.Text}", problem.Source);
+            List<SchematicProblem> problems = SchematicProblem.Find(applied);
+
+            foreach (SchematicProblem problem in problems)
+            {
+                // The temporary copy will be gone when someone clicks the message.
+                Schematic original = schematics[Array.IndexOf(applied, problem.Schematic)];
+                UnityEngine.Object source = original == problem.Schematic ? problem.Source : original;
+
+                if (problem.IsError)
+                    Debug.LogError($"<color=red><b>{original.name}</b> was not exported! {problem.Text}</color>", source);
+                else
+                    Debug.LogWarning($"<b>{original.name}</b>: {problem.Text}", source);
+            }
+
+            for (int i = 0; i < schematics.Length; i++)
+            {
+                if (problems.Any(x => x.IsError && x.Schematic == applied[i]))
+                    continue;
+
+                try
+                {
+                    applied[i].CompileSchematic();
+                    names.Add(schematics[i].name);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"<color=red><b>{schematics[i].name}</b> was not exported!</color>", schematics[i]);
+                    Debug.LogException(exception, schematics[i]);
+                }
+            }
         }
-
-        foreach (Schematic schematic in schematics)
+        finally
         {
-            if (problems.Any(x => x.IsError && x.Schematic == schematic))
-                continue;
-
-            try
-            {
-                schematic.CompileSchematic();
-                names.Add(schematic.name);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError($"<color=red><b>{schematic.name}</b> was not exported!</color>", schematic);
-                Debug.LogException(exception, schematic);
-            }
+            foreach (Schematic copy in applied.Except(schematics))
+                DestroyImmediate(copy.gameObject);
         }
 
         foreach (SchematicManager window in Resources.FindObjectsOfTypeAll<SchematicManager>())
@@ -153,6 +144,28 @@ public class SchematicManager : EditorWindow
             OpenDirectory();
 
         return names;
+    }
+
+    /// <summary>
+    /// Applies modifiers on a temporary copy, so they stay in the scene.
+    /// </summary>
+    /// <returns>The same schematic if it has no modifiers.</returns>
+    private static Schematic ApplyModifiers(Schematic schematic)
+    {
+        if (schematic.GetComponentsInChildren<ModifierBase>().Length == 0)
+            return schematic;
+
+        Schematic copy = Instantiate(schematic);
+        copy.name = schematic.name;
+
+        foreach (ModifierBase modifier in copy.GetComponentsInChildren<ModifierBase>())
+        {
+            // Null means that it was already applied together with another one. A modifier on the root would copy the whole schematic.
+            if (modifier != null && modifier.transform != copy.transform)
+                modifier.ApplyAll(false);
+        }
+
+        return copy;
     }
 
     /// <summary>
@@ -417,7 +430,6 @@ public class SchematicManager : EditorWindow
     }
 
     public const float LabelWidth = 120f;
-    private const string UploadKey = "SchematicManager.UploadAfterCompiling";
     private static GUIStyle _headerStyle;
     private static GUIStyle _textStyle;
     private static GUIStyle _wrappedTextStyle;
