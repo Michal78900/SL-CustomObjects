@@ -13,10 +13,8 @@
         {
             foreach (PrimitiveComponent primitive in GetComponentsInChildren<PrimitiveComponent>())
             {
-                Gizmos.color = primitive.Color;
-                
                 for (int i = 1; i < Count; i++)
-                    Gizmos.DrawMesh(primitive._filter.sharedMesh, -1, primitive.transform.position + RelativeOffset * i, primitive.transform.rotation, primitive.transform.localScale);
+                    DrawPreview(primitive, ToWorld(Matrix4x4.Translate(RelativeOffset * i)) * primitive.transform.localToWorldMatrix);
             }
         }
 
@@ -26,7 +24,7 @@
             {
                 GameObject copy = Instantiate(gameObject, transform.parent);
                 DestroyImmediate(copy.GetComponent<ArrayModifier>());
-                copy.transform.SetLocalPositionAndRotation(transform.localPosition + RelativeOffset * i, transform.rotation);
+                copy.transform.SetLocalPositionAndRotation(transform.localPosition + RelativeOffset * i, transform.localRotation);
             }
             
             base.ApplyModifier();
